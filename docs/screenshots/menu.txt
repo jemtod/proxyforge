@@ -1,0 +1,17 @@
+• CONTOH SINTETIS: alamat dan waktu bukan hasil proxy publik.
+ ____  ____   ___  __  ____   ______ ___  ____   ____ _____
+|  _ \|  _ \ / _ \ \ \/ /\ \ / / ___/ _ \|  _ \ / ___| ____|
+| |_) | |_) | | | | \  /  \ V / |_ | | | | |_) | |  _|  _|
+|  __/|  _ <| |_| | /  \   | ||  _|| |_| |  _ <| |_| | |___
+|_|   |_| \_\\___/ /_/\_\  |_||_|   \___/|_| \_\\____|_____|
+╭────────────── proxyforge ──────────────╮
+│ Proxy publik: scrape, periksa, simpan. │
+│ HTTP / HTTPS / SOCKS4 / SOCKS5         │
+╰────────────────────────────────────────╯
+╭───────────── Menu utama ──────────────╮
+│ 1 🌐 Scrape proxy dari sumber publik  │
+│ 2 ⚡ Cek proxy live/dead (pilih file) │
+│ 3 📊 Lihat statistik hasil terakhir   │
+│ 4 ⚙️ Pengaturan                       │
+│ 5 🚪 Keluar                           │
+╰───────────────────────────────────────╯

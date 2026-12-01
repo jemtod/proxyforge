@@ -1,0 +1,24 @@
+• CONTOH SINTETIS: alamat dan waktu bukan hasil proxy publik.
+Mengambil sumber publik | Ctrl+C: batalkan
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 2/2 0:00:00
+✓ Contoh sumber A: 2 record
+✓ Contoh sumber B: 2 record
+ Hasil per sumber (sebelum deduplikasi  
+                global)                 
+┏━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┓
+┃ Sumber          ┃ Record ┃ Status    ┃
+┡━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━┩
+│ Contoh sumber A │      2 │ ✓ Selesai │
+│ Contoh sumber B │      2 │ ✓ Selesai │
+└─────────────────┴────────┴───────────┘
+        Proxy unik per protokol         
+┏━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+┃ Protokol ┃ Jumlah ┃ Min ms ┃ Rata ms ┃
+┡━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+│ HTTP     │      1 │   25.0 │    25.0 │
+│ HTTPS    │      1 │   50.0 │    50.0 │
+│ SOCKS4   │      1 │   75.0 │    75.0 │
+│ SOCKS5   │      1 │  100.0 │   100.0 │
+└──────────┴────────┴────────┴─────────┘
+Tercepat: 25.0 ms | Rata-rata: 62.5 ms
+Waktu respons tersedia: 4/4 proxy.

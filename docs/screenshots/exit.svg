@@ -1,0 +1,58 @@
+<svg class="rich-terminal" viewBox="0 0 1078 172.0" xmlns="http://www.w3.org/2000/svg">
+    <!-- Generated with Rich https://www.textualize.io -->
+    <style>
+
+    .proxyforge-exit-matrix {
+        font-family: 'DejaVu Sans Mono', 'Noto Color Emoji', 'Segoe UI Emoji', monospace;
+        font-size: 20px;
+        line-height: 24.4px;
+        font-variant-east-asian: full-width;
+    }
+
+    .proxyforge-exit-title {
+        font-size: 18px;
+        font-weight: bold;
+        font-family: arial;
+    }
+
+    .proxyforge-exit-r1 { fill: #d9d9d9 }
+.proxyforge-exit-r2 { fill: #58d1eb }
+    </style>
+
+    <defs>
+    <clipPath id="proxyforge-exit-clip-terminal">
+      <rect x="0" y="0" width="1058.52" height="121.0" />
+    </clipPath>
+    <clipPath id="proxyforge-exit-line-0">
+    <rect x="0" y="1.5" width="1059.52" height="24.65"/>
+            </clipPath>
+<clipPath id="proxyforge-exit-line-1">
+    <rect x="0" y="25.9" width="1059.52" height="24.65"/>
+            </clipPath>
+<clipPath id="proxyforge-exit-line-2">
+    <rect x="0" y="50.3" width="1059.52" height="24.65"/>
+            </clipPath>
+<clipPath id="proxyforge-exit-line-3">
+    <rect x="0" y="74.7" width="1059.52" height="24.65"/>
+            </clipPath>
+    </defs>
+
+    <rect fill="#0c0c0c" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1076" height="170" rx="8"/><text class="proxyforge-exit-title" fill="#d9d9d9" text-anchor="middle" x="538" y="27">proxyforge&#160;/&#160;exit</text>
+            <g transform="translate(26,22)">
+            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
+            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
+            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            </g>
+        
+    <g transform="translate(9, 41)" clip-path="url(#proxyforge-exit-clip-terminal)">
+    
+    <g class="proxyforge-exit-matrix">
+    <text class="proxyforge-exit-r1" x="0" y="20" textLength="734.44" clip-path="url(#proxyforge-exit-line-0)">•&#160;CONTOH&#160;SINTETIS:&#160;alamat&#160;dan&#160;waktu&#160;bukan&#160;hasil&#160;proxy&#160;publik.</text><text class="proxyforge-exit-r1" x="1059.52" y="20" textLength="12.04" clip-path="url(#proxyforge-exit-line-0)">
+</text><text class="proxyforge-exit-r2" x="0" y="44.4" textLength="373.24" clip-path="url(#proxyforge-exit-line-1)">╭─────────────────────────────╮</text><text class="proxyforge-exit-r1" x="1059.52" y="44.4" textLength="12.04" clip-path="url(#proxyforge-exit-line-1)">
+</text><text class="proxyforge-exit-r2" x="0" y="68.8" textLength="12.04" clip-path="url(#proxyforge-exit-line-2)">│</text><text class="proxyforge-exit-r1" x="24.08" y="68.8" textLength="168.56" clip-path="url(#proxyforge-exit-line-2)">[&#160;proxyforge&#160;]</text><text class="proxyforge-exit-r2" x="361.2" y="68.8" textLength="12.04" clip-path="url(#proxyforge-exit-line-2)">│</text><text class="proxyforge-exit-r1" x="1059.52" y="68.8" textLength="12.04" clip-path="url(#proxyforge-exit-line-2)">
+</text><text class="proxyforge-exit-r2" x="0" y="93.2" textLength="12.04" clip-path="url(#proxyforge-exit-line-3)">│</text><text class="proxyforge-exit-r1" x="24.08" y="93.2" textLength="325.08" clip-path="url(#proxyforge-exit-line-3)">Sesi&#160;selesai.&#160;Sampai&#160;jumpa.</text><text class="proxyforge-exit-r2" x="361.2" y="93.2" textLength="12.04" clip-path="url(#proxyforge-exit-line-3)">│</text><text class="proxyforge-exit-r1" x="1059.52" y="93.2" textLength="12.04" clip-path="url(#proxyforge-exit-line-3)">
+</text><text class="proxyforge-exit-r2" x="0" y="117.6" textLength="373.24" clip-path="url(#proxyforge-exit-line-4)">╰─────────────────────────────╯</text><text class="proxyforge-exit-r1" x="1059.52" y="117.6" textLength="12.04" clip-path="url(#proxyforge-exit-line-4)">
+</text>
+    </g>
+    </g>
+</svg>

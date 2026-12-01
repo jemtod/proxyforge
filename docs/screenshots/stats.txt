@@ -1,0 +1,14 @@
+• CONTOH SINTETIS: alamat dan waktu bukan hasil proxy publik.
+• Hasil terakhir: 4 kandidat dalam live.txt
+• Waktu file: 2026-12-02 10:00:00 WIB (contoh)
+       Statistik hasil tersimpan        
+┏━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+┃ Protokol ┃ Jumlah ┃ Min ms ┃ Rata ms ┃
+┡━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+│ HTTP     │      1 │   25.0 │    25.0 │
+│ HTTPS    │      1 │   50.0 │    50.0 │
+│ SOCKS4   │      1 │   75.0 │    75.0 │
+│ SOCKS5   │      1 │  100.0 │   100.0 │
+└──────────┴────────┴────────┴─────────┘
+Tercepat: 25.0 ms | Rata-rata: 62.5 ms
+Waktu respons tersedia: 4/4 proxy.

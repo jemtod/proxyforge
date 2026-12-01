@@ -1,0 +1,10 @@
+• CONTOH SINTETIS: alamat dan waktu bukan hasil proxy publik.
+╭─ Sumber scraper: pilih nomor untuk beralih ─╮
+│ 1 [aktif] Geonode                           │
+│ 2 [aktif] Free Proxy List                   │
+│ 3 [aktif] TheSpeedX (HTTP)                  │
+│ 4 [aktif] Monosans                          │
+│ 5 [aktif] Proxifly                          │
+│ 6 [aktif] Vakhov (HTTP)                     │
+│ 0 Kembali                                   │
+╰─────────────────────────────────────────────╯

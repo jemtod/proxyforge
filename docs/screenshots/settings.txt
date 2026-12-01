@@ -1,0 +1,8 @@
+• CONTOH SINTETIS: alamat dan waktu bukan hasil proxy publik.
+╭──────────── Pengaturan ────────────╮
+│ 1 Timeout: 10 detik                │
+│ 2 Worker concurrent: 50            │
+│ 3 URL test: https://httpbin.org/ip │
+│ 4 Sumber aktif: 6                  │
+│ 0 Kembali ke menu utama            │
+╰────────────────────────────────────╯
