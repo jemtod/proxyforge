@@ -1,0 +1,15 @@
+{
+  "data": [
+    {"ip": "192.0.2.1", "port": "8080", "protocols": ["http", "https"]},
+    {"ip": "192.0.2.2", "port": 1080, "protocols": ["socks4", "SOCKS5"]},
+    {"ip": "192.0.2.1", "port": "8080", "protocols": ["http"]},
+    {"ip": "bad-ip", "port": 80, "protocols": ["http"]},
+    {"ip": "192.0.2.3", "port": true, "protocols": ["http"]},
+    {"ip": "192.0.2.3", "port": 1.5, "protocols": ["http"]},
+    {"ip": "192.0.2.3", "port": "65536", "protocols": ["http"]},
+    {"ip": "192.0.2.3", "port": 80, "protocols": ["ftp", null]},
+    {"ip": "192.0.2.3", "port": 80, "protocols": "http"},
+    {"ip": 123, "port": 80, "protocols": ["http"]},
+    null
+  ]
+}

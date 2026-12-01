@@ -1,0 +1,10 @@
+# Contoh sintetis dengan alamat dokumentasi.
+192.0.2.1:8080
+http://192.0.2.2:3128
+===== SOCKS5 =====
+192.0.2.3:1080
+socks4://192.0.2.4:1080
+[2001:db8::1]:1080
+192.0.2.3:1080
+baris salah
+192.0.2.5:70000
