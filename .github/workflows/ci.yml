@@ -1,0 +1,33 @@
+name: Python tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    env:
+      PYTHONUTF8: "1"
+      DISPLAY: ""
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Instal dependensi
+        run: python -m pip install -r requirements.txt
+      - name: Jalankan test tanpa jaringan publik atau GUI
+        run: python -m pytest -q -rs
+      - name: Periksa entry point
+        run: python main.py < /dev/null
