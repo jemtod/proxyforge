@@ -1,0 +1,59 @@
+"""Model proxy tanpa ketergantungan jaringan atau antarmuka."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+from ipaddress import ip_address
+from math import isfinite
+
+
+class Protocol(StrEnum):
+    HTTP = "http"
+    HTTPS = "https"
+    SOCKS4 = "socks4"
+    SOCKS5 = "socks5"
+
+
+class Status(StrEnum):
+    UNCHECKED = "unchecked"
+    LIVE = "live"
+    DEAD = "dead"
+
+
+@dataclass(frozen=True, slots=True)
+class Proxy:
+    ip: str
+    port: int
+    protocol: Protocol | None = None
+    source: str = "file"
+    status: Status = Status.UNCHECKED
+    response_time_ms: float | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "ip", str(ip_address(self.ip)))
+        if type(self.port) is not int or not 1 <= self.port <= 65535:
+            raise ValueError("Port harus berupa angka 1 sampai 65535.")
+        if self.protocol is not None:
+            object.__setattr__(self, "protocol", Protocol(self.protocol))
+        object.__setattr__(self, "status", Status(self.status))
+        if self.response_time_ms is not None:
+            value = self.response_time_ms
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError("Waktu respons harus berupa angka.")
+            if not isfinite(value) or value < 0:
+                raise ValueError("Waktu respons harus terbatas dan tidak negatif.")
+
+    @property
+    def endpoint(self) -> str:
+        host = f"[{self.ip}]" if ":" in self.ip else self.ip
+        return f"{host}:{self.port}"
+
+    @property
+    def url(self) -> str:
+        if self.protocol is None:
+            raise ValueError("Protokol proxy belum diketahui.")
+        return f"{self.protocol.value}://{self.endpoint}"
+
+    @property
+    def dedupe_key(self) -> tuple[str, int]:
+        """Identitas endpoint untuk deduplikasi lintas sumber dan protokol."""
+        return self.ip, self.port

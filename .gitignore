@@ -1,0 +1,9 @@
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+config.json
+config.json.tmp
+proxy.txt
+live.txt
