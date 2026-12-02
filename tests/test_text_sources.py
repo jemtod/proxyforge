@@ -10,10 +10,20 @@ from proxyforge.core.models import Protocol, Status
 from proxyforge.scrapers.base import ScraperError
 from proxyforge.scrapers.registry import get_scrapers, SCRAPERS
 from proxyforge.scrapers.text_sources import (
-    MonosansScraper, ProxiflyScraper, TheSpeedXScraper, VakhovScraper,
+    FusionProxiesScraper, MaximilianFeixScraper, MonosansScraper,
+    ProxiflyScraper, ProxmintScraper, ProxyScrapeScraper,
+    TheSpeedXScraper, VakhovScraper,
 )
 
-SOURCES = [TheSpeedXScraper, MonosansScraper, ProxiflyScraper, VakhovScraper]
+SOURCES = [
+    TheSpeedXScraper, MonosansScraper, ProxiflyScraper, VakhovScraper,
+    MaximilianFeixScraper, ProxyScrapeScraper, ProxmintScraper,
+    FusionProxiesScraper,
+]
+MIXED_PROTOCOL_SOURCES = [
+    MonosansScraper, ProxiflyScraper, MaximilianFeixScraper,
+    ProxyScrapeScraper, ProxmintScraper, FusionProxiesScraper,
+]
 
 
 def fetch(cls, text="", status=200, error=None):
@@ -38,7 +48,7 @@ def test_bare_http_lists(cls):
     assert all(p.source == cls.source_id and p.status is Status.UNCHECKED for p in proxies)
 
 
-@pytest.mark.parametrize("cls", [MonosansScraper, ProxiflyScraper])
+@pytest.mark.parametrize("cls", MIXED_PROTOCOL_SOURCES)
 def test_mixed_protocols_and_invalid_records(cls):
     text = "\n".join([
         "http://192.0.2.1:80", "https://192.0.2.1:80", "socks4://192.0.2.2:1080",
@@ -49,6 +59,15 @@ def test_mixed_protocols_and_invalid_records(cls):
     assert len(proxies) == 4
     assert [p.protocol for p in proxies] == list(Protocol)
     assert all(p.source == cls.source_id for p in proxies)
+
+
+def test_added_source_ids_and_urls_are_unique():
+    added = SOURCES[4:]
+    assert [source.source_id for source in added] == [
+        "maximilianfeix", "proxyscrape", "proxmint", "fusionproxies",
+    ]
+    assert len({source.url for source in added}) == len(added)
+    assert all(source.url.startswith("https://") for source in added)
 
 
 @pytest.mark.parametrize("cls", SOURCES)
@@ -82,4 +101,4 @@ def test_all_default_sources_are_registered():
             scrapers = get_scrapers(Config(), client)
             assert [s.source_id for s in scrapers] == list(DEFAULT_SOURCES)
     asyncio.run(run())
-    assert len(SCRAPERS) == 6
+    assert len(SCRAPERS) == 10

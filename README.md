@@ -269,13 +269,16 @@ error message and exit code 1 without overwriting the file. Example configuratio
   "concurrency": 50,
   "test_url": "https://httpbin.org/ip",
   "validation_mode": "status",
-  "active_sources": ["source_a", "source_b", "thespeedx", "monosans", "proxifly", "vakhov"]
+  "active_sources": [
+    "source_a", "source_b", "thespeedx", "monosans", "proxifly", "vakhov",
+    "maximilianfeix", "proxyscrape", "proxmint", "fusionproxies"
+  ]
 }
 ```
 
 The timeout must be greater than 0 and at most 300 seconds; workers must be
 between 1 and 1000; the test URL must use HTTP/HTTPS without credentials or spaces.
-All six sources are active in new configurations. **Existing configurations
+All ten sources are active in new configurations. **Existing configurations
 keep their source selections**: enable new sources through menu 4 → 4.
 An empty source list disables every source. `validation_mode` accepts `status`
 or `ip`; configurations without this field use `status`. It can be set in the
@@ -291,6 +294,10 @@ configuration file or overridden for a headless run with `--validation`.
 | `monosans` | [monosans/proxy-list](https://github.com/monosans/proxy-list) | `proxies/all.txt`, with protocol prefixes. |
 | `proxifly` | [proxifly/free-proxy-list](https://github.com/proxifly/free-proxy-list) | `proxies/all/data.txt`, with protocol prefixes. |
 | `vakhov` | [vakhov/fresh-proxy-list](https://github.com/vakhov/fresh-proxy-list) | `http.txt`, HTTP only. |
+| `maximilianfeix` | [maximilianfeix/free-proxy-list](https://github.com/maximilianfeix/free-proxy-list) | `all.txt`, with protocol prefixes. |
+| `proxyscrape` | [ProxyScrape/free-proxy-list](https://github.com/proxyscrape/free-proxy-list) | `proxies/all/data.txt`, with protocol prefixes. |
+| `proxmint` | [proxmint/free-proxy-list](https://github.com/proxmint/free-proxy-list) | `proxies/all.txt`, with protocol prefixes. |
+| `fusionproxies` | [FusionProxies/free-proxy-list](https://github.com/FusionProxies/free-proxy-list) | `proxies/all.txt`, with protocol prefixes; collected rather than checked by that feed. |
 
 Fetch URLs are defined in the scraper classes under `proxyforge/scrapers/`.
 Counts, available protocols, formats, and source access can change at any time.

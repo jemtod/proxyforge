@@ -6,7 +6,10 @@ from math import isfinite
 from pathlib import Path
 from urllib.parse import urlsplit
 
-DEFAULT_SOURCES = ("source_a", "source_b", "thespeedx", "monosans", "proxifly", "vakhov")
+DEFAULT_SOURCES = (
+    "source_a", "source_b", "thespeedx", "monosans", "proxifly", "vakhov",
+    "maximilianfeix", "proxyscrape", "proxmint", "fusionproxies",
+)
 
 
 @dataclass(frozen=True)

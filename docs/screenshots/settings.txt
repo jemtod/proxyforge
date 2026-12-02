@@ -3,6 +3,6 @@
 │ 1 Timeout: 10 detik                │
 │ 2 Worker concurrent: 50            │
 │ 3 URL test: https://httpbin.org/ip │
-│ 4 Sumber aktif: 6                  │
+│ 4 Sumber aktif: 10                 │
 │ 0 Kembali ke menu utama            │
 ╰────────────────────────────────────╯

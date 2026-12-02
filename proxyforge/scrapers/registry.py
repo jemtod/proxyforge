@@ -7,7 +7,9 @@ from proxyforge.scrapers.base import BaseScraper
 from proxyforge.scrapers.source_a import GeonodeScraper
 from proxyforge.scrapers.source_b import FreeProxyListScraper
 from proxyforge.scrapers.text_sources import (
-    MonosansScraper, ProxiflyScraper, TheSpeedXScraper, VakhovScraper,
+    FusionProxiesScraper, MaximilianFeixScraper, MonosansScraper,
+    ProxiflyScraper, ProxmintScraper, ProxyScrapeScraper,
+    TheSpeedXScraper, VakhovScraper,
 )
 
 SCRAPERS: dict[str, type[BaseScraper]] = {
@@ -17,6 +19,10 @@ SCRAPERS: dict[str, type[BaseScraper]] = {
     MonosansScraper.source_id: MonosansScraper,
     ProxiflyScraper.source_id: ProxiflyScraper,
     VakhovScraper.source_id: VakhovScraper,
+    MaximilianFeixScraper.source_id: MaximilianFeixScraper,
+    ProxyScrapeScraper.source_id: ProxyScrapeScraper,
+    ProxmintScraper.source_id: ProxmintScraper,
+    FusionProxiesScraper.source_id: FusionProxiesScraper,
 }
 
 

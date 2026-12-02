@@ -55,3 +55,27 @@ class VakhovScraper(TextListScraper):
     name = "Vakhov (HTTP)"
     url = "https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt"
     default_protocol = Protocol.HTTP
+
+
+class MaximilianFeixScraper(TextListScraper):
+    source_id = "maximilianfeix"
+    name = "MaximilianFeix"
+    url = "https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/all.txt"
+
+
+class ProxyScrapeScraper(TextListScraper):
+    source_id = "proxyscrape"
+    name = "ProxyScrape"
+    url = "https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/all/data.txt"
+
+
+class ProxmintScraper(TextListScraper):
+    source_id = "proxmint"
+    name = "Proxmint"
+    url = "https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt"
+
+
+class FusionProxiesScraper(TextListScraper):
+    source_id = "fusionproxies"
+    name = "FusionProxies"
+    url = "https://raw.githubusercontent.com/FusionProxies/free-proxy-list/main/proxies/all.txt"
