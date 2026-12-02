@@ -1,20 +1,21 @@
 # proxyforge
 
-CLI Python untuk mengumpulkan proxy publik gratis dan memeriksa mana yang
-merespons. Mendukung HTTP, HTTPS, SOCKS4, dan SOCKS5, dengan menu angka,
-dialog pilih file, progress concurrent, serta hasil yang dipisahkan per protokol.
-Jalankan langsung dengan `python main.py`; tidak perlu proses packaging.
+A Python CLI for collecting free public proxies and checking which ones respond.
+Supports HTTP, HTTPS, SOCKS4, and SOCKS5, with numbered menus, a file picker,
+concurrent progress reporting, and output grouped by protocol.
+Run it directly with `python main.py`; no packaging step is required.
 
-![Menu utama proxyforge](docs/screenshots/menu.svg)
+![proxyforge main menu](docs/screenshots/menu.svg)
 
-Gambar dokumentasi merupakan rekaman render komponen Rich dengan **data sintetis**,
-bukan klaim jumlah, kecepatan, atau keberhasilan proxy publik. Versi teks tersedia
-pada [folder contoh tampilan](docs/screenshots/).
+The documentation images are recordings of Rich components rendered with
+**synthetic data**, not claims about public proxy counts, speed, or availability.
+Text versions are available in the [terminal examples folder](docs/screenshots/).
+The application interface and recorded examples currently use Indonesian.
 
-## Instalasi
+## Installation
 
-Butuh Python 3.11 atau lebih baru, akses internet untuk scraping/checking, dan
-Tkinter dengan sesi desktop aktif untuk dialog menu 2.
+Requires Python 3.11 or later, internet access for scraping and checking, and
+Tkinter with an active desktop session for the file dialog in menu 2.
 
 Linux/macOS:
 
@@ -34,124 +35,131 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Jika perintah `python` belum tersedia, gunakan `python3` sebelum mengaktifkan
-virtual environment. Pada Debian/Ubuntu, Tkinter biasanya disediakan oleh
-`sudo apt install python3-tk`. Untuk macOS/Windows, gunakan distribusi Python
-yang menyertakan Tcl/Tk. Menu lain tetap bisa dibuka jika Tkinter tidak tersedia.
+If `python` is unavailable, use `python3` before activating the virtual
+environment. On Debian/Ubuntu, Tkinter is usually provided by
+`sudo apt install python3-tk`. On macOS/Windows, use a Python distribution that
+includes Tcl/Tk. Other menus remain available if Tkinter is missing.
 
-HTTPX menggunakan ekstra `httpx[socks]` untuk SOCKS5. Dukungan SOCKS4 memakai
-transport `httpx-socks[asyncio]`. Keduanya sudah ada di `requirements.txt`:
+HTTPX uses the `httpx[socks]` extra for SOCKS5. SOCKS4 support uses the
+`httpx-socks[asyncio]` transport. Both are included in `requirements.txt`:
 
 ```bash
 python -m pip install 'httpx[socks]' 'httpx-socks[asyncio]'
 ```
 
-Lihat [dokumentasi HTTPX](https://www.python-httpx.org/advanced/proxies/) dan
-[httpx-socks](https://github.com/romis2012/httpx-socks) untuk perbedaan transport.
+See the [HTTPX documentation](https://www.python-httpx.org/advanced/proxies/)
+and [httpx-socks](https://github.com/romis2012/httpx-socks) for transport details.
 
-### Perintah `proxyforge`
+### The `proxyforge` command
 
-Dari folder proyek, dengan virtual environment aktif:
+From the project folder, with the virtual environment active:
 
 ```bash
 ./bin/proxyforge
-# Atau tambahkan launcher lokal ke PATH selama sesi shell:
+# Or add the local launcher to PATH for the current shell session:
 export PATH="$PWD/bin:$PATH"
 proxyforge
 ```
 
-Alternatif lintas platform: `python -m proxyforge`. Launcher bukan instalasi
-paket global. File hasil dan `config.json` menggunakan **direktori kerja saat
-perintah dijalankan**, jadi jalankan dari folder proyek untuk lokasi konsisten.
+Cross-platform alternative: `python -m proxyforge`. The launcher does not install
+a global package. Output files and `config.json` use the **current working
+directory**, so run commands from the project folder for consistent file locations.
 
-## Menu
+## Menus
 
-| Nomor | Fungsi |
+| Number | Action |
 | --- | --- |
-| 1 | Scrape seluruh sumber aktif, deduplikasi endpoint, lalu simpan `proxy.txt`. |
-| 2 | Langsung buka dialog native, baca file terpilih, periksa proxy, lalu simpan yang live ke `live.txt`. |
-| 3 | Baca statistik `live.txt` terakhir: jumlah per protokol, waktu tercepat/rata-rata yang tersedia, serta timestamp file. |
-| 4 | Ubah timeout, worker concurrent, URL test, dan sumber aktif. Perubahan valid langsung disimpan ke `config.json`. |
-| 5 | Keluar dengan panel penutup. |
+| 1 | Scrape all active sources, deduplicate endpoints, and save `proxy.txt`. |
+| 2 | Open the native file dialog immediately, read the selected file, check proxies, and save live results to `live.txt`. |
+| 3 | Read the latest `live.txt` statistics: counts by protocol, available fastest/average response times, and the file timestamp. |
+| 4 | Change the timeout, concurrent workers, test URL, and active sources. Valid changes are saved immediately to `config.json`. |
+| 5 | Exit with a closing panel. |
 
-Navigasi memakai angka dan Enter. Pilih 0 untuk kembali dari submenu pengaturan.
-Ctrl+C selama operasi membatalkan pekerjaan dan kembali ke menu; Ctrl+C pada
-menu utama atau akhir input (EOF) menutup program. Worker dan client dibersihkan
-sebelum operasi berakhir. Tidak ada prompt ketik path sebelum dialog menu 2.
+Navigate with numbers and Enter. Select 0 to return from a settings submenu.
+Ctrl+C during an operation cancels it and returns to the main menu; Ctrl+C at
+the main menu or end of input (EOF) exits the program. Workers and clients are
+cleaned up before the operation ends. Menu 2 does not ask for a path before
+opening the dialog.
 
 ### Menu 1: scraping
 
-![Contoh hasil scraping](docs/screenshots/scrape.svg)
+![Example scraping results](docs/screenshots/scrape.svg)
 
-Sumber diambil secara concurrent sesuai batas worker. Tabel per sumber memakai
-jumlah record sebelum deduplikasi global. Hasil akhir menggunakan endpoint unik
-`ip:port`: kandidat pertama menurut urutan sumber aktif menang, termasuk jika
-protokol berbeda. Record yang sama dengan beberapa protokol dapat muncul dalam
-hitungan sumber, tetapi hanya satu endpoint disimpan. Hasil scrape selalu
-berstatus UNCHECKED; jalankan menu 2 untuk memeriksanya.
+Sources are fetched concurrently within the worker limit. The source table
+shows record counts before global deduplication. Final results use unique
+`ip:port` endpoints: the first candidate in active-source order wins, even when
+protocols differ. Records for an endpoint with multiple protocols may appear in
+source counts, but only one endpoint is saved. Scraped results always have
+UNCHECKED status; use menu 2 to check them.
 
-Jika sebagian sumber gagal, hasil sumber yang berhasil tetap disimpan dan error
-ditampilkan. Jika seluruh sumber gagal atau tidak ada sumber aktif, file lama
-dipertahankan. Daftar kosong yang valid dari sumber berhasil tetap menulis hasil
-kosong. Tidak ada retry otomatis atau upaya melewati blokir sumber.
+If some sources fail, results from successful sources are still saved and errors
+are displayed. If every source fails or no sources are active, the previous
+output file is preserved. A valid empty list from a successful source still
+produces an empty output file. There are no automatic retries or attempts to
+bypass source access restrictions.
 
-### Menu 2: checker
+### Menu 2: proxy checker
 
-![Contoh hasil checker](docs/screenshots/checker.svg)
+![Example checker results](docs/screenshots/checker.svg)
 
-Pilih `proxy.txt` hasil scrape atau file UTF-8 milik sendiri pada dialog. Jika
-pemilihan dibatalkan, program kembali ke menu utama tanpa mengubah hasil lama.
-Dialog membutuhkan sesi desktop dengan display aktif; pada SSH/headless,
-program menampilkan error yang menjelaskan keterbatasan tersebut. Tidak ada
-fallback ketik path manual.
+Select the scraped `proxy.txt` or your own UTF-8 file in the dialog. Canceling
+returns to the main menu without changing the previous output. The dialog
+requires a desktop session with an active display; in SSH/headless environments,
+the program displays an error explaining this limitation. There is no manual
+path-entry fallback.
 
-Proxy tanpa protokol dicoba berurutan **HTTP → HTTPS → SOCKS5 → SOCKS4**.
-Proxy dengan protokol eksplisit atau header bagian hanya dicoba sesuai jenisnya.
-Status HTTP 2xx pertama dicatat sebagai LIVE; redirect, 407, error HTTP, dan
-kegagalan jaringan dianggap gagal. Bila semua percobaan gagal, hasilnya DEAD.
+Proxies without a known protocol are tried in this order:
+**HTTP → HTTPS → SOCKS5 → SOCKS4**. Proxies with an explicit protocol or a section
+header are tried only with that protocol. The first HTTP 2xx response is recorded
+as LIVE; redirects, 407 responses, other HTTP errors, and network failures count
+as failed attempts. If all attempts fail, the result is DEAD.
 
-HTTPS berarti TLS pada koneksi ke server proxy, bukan sekadar HTTP CONNECT
-menuju situs HTTPS. Kolom `Https: Yes` pada tabel lama Free Proxy List tidak
-dianggap bukti TLS pada koneksi proxy; protokol eksplisit dari sumber diutamakan.
+HTTPS means TLS on the connection to the proxy server, distinct from HTTP CONNECT
+to an HTTPS destination. The `Https: Yes` column in the older Free Proxy List
+table is not treated as evidence of TLS on the proxy connection; an explicit
+protocol supplied by the source takes precedence.
 
-Timeout berlaku untuk keseluruhan **setiap percobaan protokol**. Input tanpa
-protokol dapat membutuhkan sekitar empat kali timeout ditambah overhead cleanup.
-Waktu respons memakai clock monotonik dari pembuatan client sampai header
-respons diterima. Body tidak diunduh, jadi nilai ini bukan kecepatan transfer
-atau bukti integritas respons. Verifikasi TLS tetap aktif; checker tidak memakai
-proxy environment dan tidak melakukan fallback ke koneksi langsung.
+The timeout covers the entire **individual protocol attempt**. An input with no
+known protocol can take roughly four times the timeout plus cleanup overhead.
+Response time uses a monotonic clock, starting at client creation and ending
+when response headers arrive. The body is not downloaded, so this value does
+not measure transfer speed or prove response integrity. TLS verification stays
+enabled; the checker does not use environment proxies or fall back to a direct
+connection.
 
-Progress menampilkan spinner, persentase, estimasi waktu, jumlah kandidat aktif,
-serta maksimal lima hasil terbaru dan tiga kandidat aktif. Warna protokol:
-HTTP cyan, HTTPS hijau, SOCKS4 kuning, SOCKS5 magenta. Simbol dan teks LIVE/DEAD
-mendampingi warna. Ringkasan menghitung kandidat live dari seluruh kandidat yang
-diperiksa; jumlah endpoint unik yang disimpan bisa lebih kecil.
+Progress shows a spinner, percentage, estimated time remaining, active candidate
+count, and up to five recent results plus three active candidates. Protocol
+colors are cyan for HTTP, green for HTTPS, yellow for SOCKS4, and magenta for
+SOCKS5. Symbols and LIVE/DEAD labels accompany the colors. The summary counts
+live candidates out of all candidates checked; the number of unique endpoints
+saved may be smaller.
 
-Input kosong/tanpa proxy valid mempertahankan `live.txt` lama. Jika checking
-selesai tetapi semua proxy dead, `live.txt` sengaja diganti hasil kosong.
-Baris invalid dan duplikasi dilaporkan; proxy valid lain tetap diperiksa.
+Empty input or a file with no valid proxies preserves the previous `live.txt`.
+If checking finishes with every proxy dead, `live.txt` is intentionally replaced
+with an empty result. Invalid lines and duplicates are reported; other valid
+proxies are still checked.
 
-### Menu 3: statistik
+### Menu 3: statistics
 
-![Contoh statistik](docs/screenshots/stats.svg)
+![Example statistics](docs/screenshots/stats.svg)
 
-Statistik dibaca dari `live.txt`, sehingga tersedia setelah program dibuka ulang
-serta tidak memicu pengecekan jaringan. File lama tanpa metadata waktu memakai
-`-` pada kolom waktu. Timestamp berasal dari modifikasi file, bukan catatan
-pemeriksaan independen; menyalin atau menyunting file dapat mengubahnya.
-Hasil tersimpan perlu dicek ulang untuk mengetahui kondisi sekarang.
+Statistics are read from `live.txt`, so they remain available after restarting
+the program and do not trigger network checks. Older files without response-time
+metadata show `-` in the timing columns. The timestamp is the file modification
+time, not an independent check record; copying or editing the file can change
+it. Recheck saved results to determine their current status.
 
-### Menu 4 dan 5: pengaturan serta keluar
+### Menus 4 and 5: settings and exit
 
-![Contoh pengaturan](docs/screenshots/settings.svg)
+![Example settings](docs/screenshots/settings.svg)
 
-![Contoh pemilihan sumber](docs/screenshots/sources.svg)
+![Example source selection](docs/screenshots/sources.svg)
 
-![Contoh panel keluar](docs/screenshots/exit.svg)
+![Example exit panel](docs/screenshots/exit.svg)
 
-Jika `config.json` tidak ada, program memakai default tanpa menulis file.
-Pengaturan invalid ditolak. JSON rusak saat startup menghasilkan pesan error
-dan exit code 1 tanpa menimpa file. Contoh konfigurasi valid:
+If `config.json` does not exist, the program uses defaults without writing a
+file. Invalid settings are rejected. Malformed JSON at startup produces an
+error message and exit code 1 without overwriting the file. Example configuration:
 
 ```json
 {
@@ -162,37 +170,38 @@ dan exit code 1 tanpa menimpa file. Contoh konfigurasi valid:
 }
 ```
 
-Timeout harus lebih dari 0 hingga 300 detik; worker 1 hingga 1000; URL test
-HTTP/HTTPS tanpa kredensial atau spasi. Semua enam sumber aktif pada konfigurasi
-baru. **Konfigurasi lama mempertahankan pilihan sumbernya**: aktifkan sumber baru
-melalui menu 4 → 4. Daftar sumber kosong berarti semua dinonaktifkan.
+The timeout must be greater than 0 and at most 300 seconds; workers must be
+between 1 and 1000; the test URL must use HTTP/HTTPS without credentials or spaces.
+All six sources are active in new configurations. **Existing configurations
+keep their source selections**: enable new sources through menu 4 → 4.
+An empty source list disables every source.
 
-## Sumber publik
+## Public sources
 
-| ID konfigurasi | Sumber resmi | Format yang dipakai |
+| Configuration ID | Official source | Format used |
 | --- | --- | --- |
-| `source_a` | [Geonode](https://geonode.com/free-proxy-list) | API JSON, satu halaman dengan limit 500 record. |
-| `source_b` | [Free Proxy List](https://free-proxy-list.net/) | Tabel HTML dengan header kolom, termasuk format lama. |
-| `thespeedx` | [TheSpeedX/PROXY-List](https://github.com/TheSpeedX/PROXY-List) | File `http.txt`, khusus HTTP. |
-| `monosans` | [monosans/proxy-list](https://github.com/monosans/proxy-list) | `proxies/all.txt` dengan awalan protokol. |
-| `proxifly` | [proxifly/free-proxy-list](https://github.com/proxifly/free-proxy-list) | `proxies/all/data.txt` dengan awalan protokol. |
-| `vakhov` | [vakhov/fresh-proxy-list](https://github.com/vakhov/fresh-proxy-list) | File `http.txt`, khusus HTTP. |
+| `source_a` | [Geonode](https://geonode.com/free-proxy-list) | JSON API, one page with a limit of 500 records. |
+| `source_b` | [Free Proxy List](https://free-proxy-list.net/) | HTML table parsed by column headers, including the older format. |
+| `thespeedx` | [TheSpeedX/PROXY-List](https://github.com/TheSpeedX/PROXY-List) | `http.txt`, HTTP only. |
+| `monosans` | [monosans/proxy-list](https://github.com/monosans/proxy-list) | `proxies/all.txt`, with protocol prefixes. |
+| `proxifly` | [proxifly/free-proxy-list](https://github.com/proxifly/free-proxy-list) | `proxies/all/data.txt`, with protocol prefixes. |
+| `vakhov` | [vakhov/fresh-proxy-list](https://github.com/vakhov/fresh-proxy-list) | `http.txt`, HTTP only. |
 
-URL pengambilan ada pada kelas scraper di `proxyforge/scrapers/`. Jumlah,
-protokol yang tersedia, struktur, serta akses sumber dapat berubah kapan saja.
-Sumber mungkin memiliki isi yang saling tumpang tindih. Jumlah sumber tambahan
-tidak menjamin seluruh endpoint baru atau lebih banyak proxy yang live.
-Scraper teks menolak respons nonkosong yang tidak memiliki proxy valid agar
-halaman error HTTP 200 tidak dianggap hasil kosong yang berhasil.
+Fetch URLs are defined in the scraper classes under `proxyforge/scrapers/`.
+Counts, available protocols, formats, and source access can change at any time.
+Sources may overlap. Additional sources do not guarantee new endpoints or more
+live proxies. Text scrapers reject nonempty responses without any valid proxies
+so that an HTTP 200 error page is not treated as a successful empty result.
 
-## Format file
+## File formats
 
-Input menerima `ip:port` atau `protocol://ip:port`, termasuk UTF-8 BOM dan newline
-Windows. IPv6 wajib memakai kurung siku, misalnya `socks5://[2001:db8::1]:1080`.
-Hostname, autentikasi proxy, path, query, dan komentar inline setelah alamat belum
-didukung. Baris kosong dan komentar berawalan `#` diabaikan.
+Input accepts `ip:port` or `protocol://ip:port`, including UTF-8 BOM and Windows
+newlines. IPv6 addresses require brackets, for example
+`socks5://[2001:db8::1]:1080`. Hostnames, proxy authentication, paths, queries,
+and inline comments after addresses are not currently supported. Blank lines
+and comments beginning with `#` are ignored.
 
-Contoh `proxy.txt` (alamat dokumentasi, bukan proxy sungguhan):
+Example `proxy.txt` (documentation addresses, not real proxies):
 
 ```text
 ===== HTTP =====
@@ -205,12 +214,13 @@ Contoh `proxy.txt` (alamat dokumentasi, bukan proxy sungguhan):
 192.0.2.3:1080
 ```
 
-Header bagian berlaku untuk baris berikutnya; awalan protokol pada baris selalu
-diutamakan. Tanpa header/awalan, protokol `None` akan dideteksi checker.
-`===== UNKNOWN =====` mengembalikan protokol ke `None`. Header tidak dikenal
-dilaporkan dan baris tanpa skema di bawahnya ditolak sampai header valid berikutnya.
+Section headers apply to subsequent lines; an explicit protocol prefix on a
+line always takes precedence. Without a header or prefix, the protocol is `None`
+and will be detected by the checker. `===== UNKNOWN =====` resets the protocol
+to `None`. Unrecognized headers are reported, and lines without a scheme below
+them are rejected until the next valid header.
 
-Contoh `live.txt` dengan waktu sintetis:
+Example `live.txt` with synthetic timings:
 
 ```text
 ===== HTTP =====
@@ -224,41 +234,43 @@ Contoh `live.txt` dengan waktu sintetis:
 192.0.2.3:1080
 ```
 
-Metadata komentar disimpan di atas alamat agar baris proxy tetap berupa `ip:port`.
-Pembaca memulihkan waktu, tetapi semua input tetap UNCHECKED. Metadata rusak
-dilaporkan tanpa membuang proxy valid berikutnya. Komentar waktu berlaku untuk
-alamat berikutnya; header, komentar biasa, atau baris invalid memutus kaitannya.
+Timing metadata is written as a comment above each address so that proxy lines
+remain in `ip:port` format. The reader restores timings, but all input proxies
+remain UNCHECKED. Invalid metadata is reported without discarding the next valid
+proxy. A timing comment applies to the following address; a header, ordinary
+comment, or invalid line breaks that association.
 
-`read_proxy_file(path)` mengembalikan `ReadResult(proxies, issues, duplicate_count)`.
-Duplikasi pembacaan memakai alamat/port/protokol, sehingga protokol eksplisit
-berbeda tetap bisa diperiksa. `write_proxy_file(proxies, path="proxy.txt")` dan
-`write_live_file(results, path="live.txt")` mengembalikan jumlah endpoint unik
-tersimpan. Penyaringan LIVE dilakukan sebelum deduplikasi; LIVE tanpa protokol
-ditolak. Bagian kosong tidak ditulis. Ekspor kosong berisi `# Tidak ada proxy.`.
+`read_proxy_file(path)` returns `ReadResult(proxies, issues, duplicate_count)`.
+Input deduplication uses the address/port/protocol combination, allowing explicit
+protocol variants to be checked separately. `write_proxy_file(proxies,
+path="proxy.txt")` and `write_live_file(results, path="live.txt")` return the
+number of unique endpoints saved. LIVE filtering happens before deduplication;
+LIVE entries without a known protocol are rejected. Empty sections are omitted.
+Empty exports contain `# Tidak ada proxy.` (Indonesian for "No proxies").
 
-Penulisan hasil memakai file sementara pada direktori tujuan dan penggantian
-atomik. Error sebelum penggantian mempertahankan file lama. Direktori tujuan
-harus sudah ada. Error file/encoding diteruskan oleh layer I/O dan ditampilkan UI.
+Output is written to a temporary file in the destination directory and replaced
+atomically. Errors before replacement preserve the previous file. The destination
+directory must already exist. File and encoding errors propagate from the I/O
+layer and are displayed by the UI.
 
-## Pengembangan dan pengujian
+## Development and testing
 
 ```bash
 python -m pytest -q -rs
 python -m compileall -q main.py proxyforge tests scripts
 ```
 
-Test memakai `httpx.MockTransport`, file sementara, clock tiruan, dan Tkinter
-tiruan. Tidak memakai proxy publik. Pembuatan Tk root nyata hanya diuji jika
-Tkinter/display tersedia, lalu dilewati dengan alasan yang jelas pada headless.
-Tidak perlu `pytest-asyncio` karena test async dijalankan melalui `asyncio.run()`.
+Tests use `httpx.MockTransport`, temporary files, a mock clock, and mocked Tkinter.
+They do not use public proxies. A real Tk root is tested only when Tkinter and
+a display are available; otherwise, the test is skipped with an explanation.
+`pytest-asyncio` is not required because async tests use `asyncio.run()`.
 
-Workflow [CI](.github/workflows/ci.yml) berjalan pada push, pull request, atau
-pemicu manual dengan matriks Python 3.11 dan 3.12. Workflow memasang requirements,
-menjalankan pytest dalam mode headless, dan memeriksa entry point dengan EOF.
-Menambahkan workflow tidak otomatis menjalankan GitHub Actions sebelum proyek
-berada pada repositori GitHub.
+The [CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests, or a
+manual trigger, with a Python 3.11 and 3.12 matrix. It installs requirements,
+runs pytest in headless mode, and checks the entry point with EOF. The workflow
+must be present in a GitHub repository for GitHub Actions to run it.
 
-Struktur utama:
+Project structure:
 
 ```text
 main.py
@@ -266,27 +278,27 @@ bin/proxyforge
 proxyforge/
   config.py
   checker/live_checker.py
-  core/        # model, worker pool, deduplikasi, orkestrasi scraping
-  io/          # pembaca/penulis file
-  scrapers/    # kontrak, parser sumber, registry
-  ui/          # banner, menu/progress Rich, dialog native
+  core/        # models, worker pool, deduplication, scraping orchestration
+  io/          # file readers and writers
+  scrapers/    # contract, source parsers, registry
+  ui/          # banner, Rich menus/progress, native dialog
 scripts/render_examples.py
 tests/fixtures/
 docs/screenshots/
 .github/workflows/ci.yml
 ```
 
-Core tidak mengimpor Rich atau Tkinter. `LiveChecker.check_many()` menyediakan
-callback async `on_start(index, proxy)` dan `on_result(index, result)` untuk UI.
-`run_pool()` membuat task sebanyak worker yang diperlukan; urutan hasil mengikuti
-input. Kegagalan callback/program membatalkan dan menunggu worker lainnya.
-Client dan transport dimiliki setiap percobaan checker, sementara scraper
-memakai client bersama yang dimiliki pemanggil.
+Core code does not import Rich or Tkinter. `LiveChecker.check_many()` exposes
+async callbacks `on_start(index, proxy)` and `on_result(index, result)` for the
+UI. `run_pool()` creates only as many tasks as the worker count requires;
+results retain input order. Callback or program failures cancel and await the
+remaining workers. Each checker attempt owns its client and transport, while
+scrapers share a client owned by their caller.
 
-### Menambah sumber
+### Adding a source
 
-Untuk sumber teks berprotokol tetap, turunkan `TextListScraper`. Contoh berikut
-menunjukkan integrasi file SOCKS4 TheSpeedX sebagai sumber terpisah:
+For text sources with a fixed protocol, subclass `TextListScraper`. This example
+shows how to integrate TheSpeedX's SOCKS4 file as a separate source:
 
 ```python
 from proxyforge.core.models import Protocol
@@ -299,49 +311,52 @@ class TheSpeedXSocks4Scraper(TextListScraper):
     default_protocol = Protocol.SOCKS4
 ```
 
-Daftarkan kelas pada `SCRAPERS` di `scrapers/registry.py`, lalu aktifkan melalui
-menu sumber. Tambahkan ID ke `DEFAULT_SOURCES` jika diinginkan untuk konfigurasi
-baru. Untuk JSON/HTML, turunkan `BaseScraper` dan implementasikan `parse(response)`
-yang mengembalikan `list[Proxy]`. `fetch()` bawaan menangani request dan error
-HTTP, sedangkan `ScraperError` mengisolasi kegagalan sumber dari sumber lain.
-Tambahkan test MockTransport untuk data valid, data rusak, kosong, dan HTTP gagal.
+Register the class in `SCRAPERS` in `scrapers/registry.py`, then enable it through
+the sources menu. Add its ID to `DEFAULT_SOURCES` if it should be enabled in new
+configurations. For JSON/HTML sources, subclass `BaseScraper` and implement
+`parse(response)` to return `list[Proxy]`. The inherited `fetch()` handles
+requests and HTTP errors, while `ScraperError` isolates one source's failure
+from the others. Add MockTransport tests for valid, invalid, empty, and failed
+HTTP responses.
 
-### Menghasilkan ulang contoh tampilan
+### Regenerating terminal examples
 
 ```bash
 python scripts/render_examples.py
 ```
 
-Script memakai komponen UI yang sama dan data sintetis beralamat dokumentasi.
-Output berupa SVG mandiri serta teks per menu di `docs/screenshots/`, tanpa
-request jaringan, GUI, atau perubahan pada `proxy.txt`, `live.txt`, dan konfigurasi
-pengguna. SVG adalah rekaman render terminal, bukan screenshot dialog desktop.
-Buka SVG di browser atau baca file `.txt` jika tampilan gambar tidak tersedia.
+The script uses the same UI components and synthetic data with documentation
+addresses. It generates self-contained SVGs and text files for each menu under
+`docs/screenshots/`, without network requests, GUI access, or changes to the
+user's `proxy.txt`, `live.txt`, or configuration. SVGs record terminal renders,
+not desktop dialog screenshots. Open them in a browser or read the `.txt` files
+if image previews are unavailable.
 
-## Etika dan keterbatasan
+## Responsible use and limitations
 
-Gunakan hanya untuk tujuan yang diizinkan dan patuhi ketentuan sumber serta
-situs tujuan. Proxy publik gratis tidak stabil, dapat mencatat atau mengubah
-lalu lintas, dan tidak menjamin anonimitas. Jangan kirim kata sandi, token,
-data pribadi, atau informasi sensitif melalui proxy yang tidak dipercaya.
-Hasil LIVE hanya berarti URL test memberi respons sukses pada saat pengecekan.
-Pengguna bertanggung jawab atas penggunaan tool dan proxy yang dipilih.
+Use the tool only for authorized purposes and follow the terms of the sources
+and destination sites. Free public proxies are unstable, may log or modify
+traffic, and do not guarantee anonymity. Do not send passwords, tokens, personal
+data, or other sensitive information through untrusted proxies. A LIVE result
+only means that the test URL returned a successful response during that check.
+Users are responsible for how they use the tool and the proxies they select.
 
-Jangan menaikkan worker tanpa mempertimbangkan koneksi lokal dan beban layanan.
-Hasil scraping adalah snapshot, bukan seluruh database penyedia. Tidak ada
-pengukuran exit IP, tingkat anonimitas, autentikasi proxy, atau pengujian isi
-respons pada implementasi ini.
+Consider local connection limits and service load before increasing the worker
+count. Scraping retrieves snapshots, not a provider's entire database. The current
+implementation does not measure exit IPs or anonymity, support proxy
+authentication, or validate response bodies.
 
 ## Roadmap
 
-- Pagination Geonode dengan batas jumlah halaman dan jeda permintaan.
-- Statistik riwayat pemeriksaan dengan waktu pemeriksaan terpisah dari mtime file.
-- Input file lewat argumen CLI untuk penggunaan headless tanpa mengganti dialog default.
-- Autentikasi proxy dan verifikasi exit IP opsional.
-- Pengujian lintas OS serta panduan distribusi paket jika diperlukan.
+- Geonode pagination with page limits and delays between requests.
+- Check history with timestamps stored separately from file modification times.
+- File input through CLI arguments for headless use while keeping the default dialog.
+- Proxy authentication and optional exit IP verification.
+- Cross-platform testing and package distribution guidance if needed.
 
-## Lisensi
+## License
 
-Kode proyek memakai [MIT License](LICENSE). Daftar proxy diunduh dari sumber
-pihak ketiga saat program berjalan; atribusi sumber ada pada tabel di atas.
-Lisensi proyek tidak mengubah lisensi atau ketentuan data pihak ketiga.
+The project code is released under the [MIT License](LICENSE). Proxy lists are
+downloaded from third-party sources at runtime; source attribution is provided
+in the table above. The project license does not change the licenses or terms
+of third-party data.
