@@ -165,6 +165,19 @@ def test_live_writer_filters_before_dedupe_and_roundtrips_times(tmp_path):
     assert all(p.status is Status.UNCHECKED for p in result.proxies)
 
 
+def test_writer_roundtrips_all_contributing_source_ids(tmp_path):
+    from proxyforge.core.results import unique_endpoints
+
+    first = Proxy("192.0.2.1", 80, Protocol.HTTP, source_ids=("source_a",))
+    duplicate = Proxy("192.0.2.1", 80, Protocol.SOCKS5, source_ids=("proxmint",))
+    path = tmp_path / "proxy.txt"
+    write_proxy_file(unique_endpoints([first, duplicate]), path)
+    assert '# source_ids: ["source_a", "proxmint"]' in path.read_text()
+    [restored] = read_proxy_file(path).proxies
+    assert restored.source == "source_a"
+    assert restored.source_ids == ("source_a", "proxmint")
+
+
 @pytest.mark.parametrize("writer", [write_proxy_file, write_live_file])
 def test_empty_export_replaces_previous_file(tmp_path, writer):
     path = tmp_path / "output.txt"

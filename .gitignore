@@ -7,3 +7,4 @@ config.json
 config.json.tmp
 proxy.txt
 live.txt
+.proxyforge-cache.sqlite3*

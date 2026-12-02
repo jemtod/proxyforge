@@ -30,6 +30,7 @@ class Proxy:
     response_time_ms: float | None = None
     exit_ip: str | None = None
     checked_at: str | None = None
+    source_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ip", str(ip_address(self.ip)))
@@ -55,6 +56,12 @@ class Proxy:
             if checked.utcoffset() is None:
                 raise ValueError("Waktu pemeriksaan harus menyertakan zona waktu.")
             object.__setattr__(self, "checked_at", checked.astimezone(UTC).isoformat())
+        if not isinstance(self.source_ids, (tuple, list)):
+            raise ValueError("Daftar ID sumber harus berupa kumpulan teks.")
+        if any(not isinstance(source_id, str) or not source_id for source_id in self.source_ids):
+            raise ValueError("ID sumber harus berupa teks yang tidak kosong.")
+        source_ids = tuple(dict.fromkeys(self.source_ids))
+        object.__setattr__(self, "source_ids", source_ids)
 
     @property
     def endpoint(self) -> str:

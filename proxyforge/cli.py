@@ -4,6 +4,7 @@ import argparse
 import asyncio
 from collections.abc import Sequence
 from dataclasses import replace
+from math import isfinite
 from pathlib import Path
 
 import httpx
@@ -15,12 +16,22 @@ from proxyforge import __version__
 from proxyforge.checker.live_checker import LiveChecker
 from proxyforge.config import Config
 from proxyforge.core.models import Protocol, Proxy, Status
-from proxyforge.core.results import unique_endpoints
+from proxyforge.core.results import filter_and_sort_results, unique_endpoints
 from proxyforge.core.scraping import scrape_sources
 from proxyforge.io.exports import export_proxies
 from proxyforge.io.readers import read_proxy_file
 from proxyforge.scrapers.registry import SCRAPERS, get_scrapers
 from proxyforge.ui.menu import OperationProgress, protocol_label, show_protocol_summary, show_source_summary
+
+
+def _nonnegative_float(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Must be a non-negative number.") from exc
+    if not isfinite(parsed) or parsed < 0:
+        raise argparse.ArgumentTypeError("Must be a finite non-negative number.")
+    return parsed
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -53,6 +64,20 @@ def build_parser() -> argparse.ArgumentParser:
                        help="status checks 2xx headers; ip also validates a bounded IP response body.")
     check.add_argument("--all-results", action="store_true",
                        help="Include DEAD results in JSON/CSV; otherwise export LIVE results only.")
+    check.add_argument("--cache-ttl", type=int,
+                       help="Override the result cache lifetime in seconds; 0 disables it.")
+    check.add_argument("--protocol-filter", choices=[p.value for p in Protocol],
+                       help="Export only results using this detected protocol.")
+    check.add_argument("--status", choices=[Status.LIVE.value, Status.DEAD.value],
+                       help="Export only LIVE or DEAD results.")
+    check.add_argument("--min-response-ms", type=_nonnegative_float,
+                       help="Keep results at or above this response time in milliseconds.")
+    check.add_argument("--max-response-ms", type=_nonnegative_float,
+                       help="Keep results at or below this response time in milliseconds.")
+    check.add_argument("--sort-by", choices=["response-time", "protocol", "ip", "status"],
+                       help="Sort exported results; unknown latency/protocol values stay last.")
+    check.add_argument("--descending", action="store_true",
+                       help="Sort in descending order when --sort-by is set.")
     return parser
 
 
@@ -62,7 +87,8 @@ def _config(args: argparse.Namespace) -> Config:
     config = Config.load(args.config or "config.json")
     changes = {}
     for argument, field in [("workers", "concurrency"), ("timeout", "timeout"),
-                            ("test_url", "test_url"), ("validation", "validation_mode")]:
+                            ("test_url", "test_url"), ("validation", "validation_mode"),
+                            ("cache_ttl", "cache_ttl_seconds")]:
         value = getattr(args, argument, None)
         if value is not None:
             changes[field] = value
@@ -156,12 +182,26 @@ async def _check(config: Config, args: argparse.Namespace, console: Console) -> 
                                    for p in proxies)
     console.print(Text(f"Checking {len(proxies)} candidates | validation: {config.validation_mode}"))
     with OperationProgress(console, len(proxies), checking=True) as progress:
-        results = await LiveChecker(config).check_many(proxies, on_start=progress.proxy_started,
-                                                      on_result=progress.proxy_finished)
+        checker = LiveChecker(config, cache_path=Path(".proxyforge-cache.sqlite3"))
+        results = await checker.check_many(proxies, on_start=progress.proxy_started,
+                                            on_result=progress.proxy_finished)
+    all_live = sum(proxy.status is Status.LIVE for proxy in results)
+    all_dead = len(results) - all_live
+    results = filter_and_sort_results(
+        results, protocol=args.protocol_filter, status=args.status,
+        min_response_ms=args.min_response_ms, max_response_ms=args.max_response_ms,
+        sort_by=args.sort_by, descending=args.descending,
+    )
     live = [p for p in results if p.status is Status.LIVE]
     path = _destination(args)
     count = export_proxies(results, path, format=args.format, live_only=not args.all_results)
-    console.print(Text(f"{len(live)} live out of {len(results)} checked; {len(results) - len(live)} dead."))
+    console.print(Text(
+        f"{all_live} live out of {len(proxies)} checked; "
+        f"{all_dead} dead; {len(results)} match filters."
+    ))
+    cache_hits = getattr(checker, "cache_hits", 0)
+    if cache_hits:
+        console.print(Text(f"Used {cache_hits} cached check results."))
     show_protocol_summary(console, unique_endpoints(live), title="Live endpoints by protocol")
     _show_exit_ips(console, live)
     console.print(Text(f"Saved {count} unique endpoints to {path}.", style="green"))
@@ -177,6 +217,14 @@ def run(argv: Sequence[str], console: Console | None = None) -> int:
         return 0
     if args.command == "check" and args.all_results and args.format not in {"json", "csv"}:
         parser.error("--all-results requires --format json or csv.")
+    if args.command == "check":
+        if (args.min_response_ms is not None and args.max_response_ms is not None
+                and args.min_response_ms > args.max_response_ms):
+            parser.error("--min-response-ms cannot exceed --max-response-ms.")
+        if args.status == Status.DEAD.value and not args.all_results:
+            parser.error("--status dead requires --all-results.")
+        if args.descending and args.sort_by is None:
+            parser.error("--descending requires --sort-by.")
     try:
         destination = _destination(args)
         if args.command == "check" and _same_file(args.input, destination):

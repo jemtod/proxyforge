@@ -1,26 +1,34 @@
 """Ekspor terkelompok dengan penggantian file secara atomik."""
 
 import os
+import json
 from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from proxyforge.core.models import Protocol, Proxy, Status
-from proxyforge.io.readers import TIMING_PREFIX
+from proxyforge.io.readers import SOURCE_IDS_PREFIX, TIMING_PREFIX
 
 
 def _render(proxies: Iterable[Proxy], *, live_only: bool) -> tuple[str, int]:
     groups: dict[Protocol | None, list[Proxy]] = {p: [] for p in Protocol}
     groups[None] = []
-    seen = set()
+    seen: dict[tuple[str, int], tuple[Protocol | None, int]] = {}
     for proxy in proxies:
         if live_only and proxy.status is not Status.LIVE:
             continue
         if live_only and proxy.protocol is None:
             raise ValueError("Proxy live harus memiliki protokol yang diketahui.")
-        if proxy.dedupe_key in seen:
+        previous = seen.get(proxy.dedupe_key)
+        if previous is not None:
+            group_protocol, index = previous
+            existing = groups[group_protocol][index]
+            source_ids = tuple(dict.fromkeys((*existing.source_ids, *proxy.source_ids)))
+            if source_ids != existing.source_ids:
+                groups[group_protocol][index] = replace(existing, source_ids=source_ids)
             continue
-        seen.add(proxy.dedupe_key)
+        seen[proxy.dedupe_key] = (proxy.protocol, len(groups[proxy.protocol]))
         groups[proxy.protocol].append(proxy)
     sections = []
     for protocol, entries in groups.items():
@@ -29,6 +37,8 @@ def _render(proxies: Iterable[Proxy], *, live_only: bool) -> tuple[str, int]:
         title = protocol.value.upper() if protocol is not None else "UNKNOWN"
         lines = [f"===== {title} =====", ""]
         for proxy in entries:
+            if proxy.source_ids:
+                lines.append(f"{SOURCE_IDS_PREFIX} {json.dumps(proxy.source_ids, ensure_ascii=False)}")
             # Metadata ada di baris komentar agar baris alamat tetap ip:port.
             if live_only and proxy.response_time_ms is not None:
                 lines.append(f"{TIMING_PREFIX} {proxy.response_time_ms!r}")

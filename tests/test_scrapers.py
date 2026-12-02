@@ -102,6 +102,12 @@ def test_valid_empty_source(scraper_class, body):
     assert fetch(scraper_class, lambda r: httpx.Response(200, text=body)) == []
 
 
+def test_source_response_size_limit(monkeypatch):
+    monkeypatch.setattr("proxyforge.scrapers.base.MAX_SOURCE_BYTES", 10)
+    with pytest.raises(ScraperError, match="melebihi batas"):
+        fetch(GeonodeScraper, lambda r: httpx.Response(200, content=b"x" * 11))
+
+
 def test_redirect_is_followed():
     def handler(request):
         if request.url.path != "/next":

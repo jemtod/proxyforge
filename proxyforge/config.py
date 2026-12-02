@@ -19,6 +19,7 @@ class Config:
     test_url: str = "https://httpbin.org/ip"
     active_sources: list[str] = field(default_factory=lambda: list(DEFAULT_SOURCES))
     validation_mode: str = "status"
+    cache_ttl_seconds: int = 300
 
     def __post_init__(self) -> None:
         if (isinstance(self.timeout, bool)
@@ -45,6 +46,8 @@ class Config:
             raise ValueError("Sumber aktif harus berupa daftar nama unik.")
         if not isinstance(self.validation_mode, str) or self.validation_mode not in {"status", "ip"}:
             raise ValueError("Mode validasi harus status atau ip.")
+        if type(self.cache_ttl_seconds) is not int or not 0 <= self.cache_ttl_seconds <= 86400:
+            raise ValueError("TTL cache harus 0 sampai 86400 detik.")
 
     @classmethod
     def load(cls, path: str | Path = "config.json") -> "Config":

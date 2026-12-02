@@ -59,6 +59,7 @@ def test_mixed_protocols_and_invalid_records(cls):
     assert len(proxies) == 4
     assert [p.protocol for p in proxies] == list(Protocol)
     assert all(p.source == cls.source_id for p in proxies)
+    assert all(p.source_ids == (cls.source_id,) for p in proxies)
 
 
 def test_added_source_ids_and_urls_are_unique():

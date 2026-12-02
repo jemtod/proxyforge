@@ -65,6 +65,7 @@ def show_settings(console: Console, config: Config) -> None:
         ("2", f"Worker concurrent: {config.concurrency}"),
         ("3", f"URL test: {config.test_url}"),
         ("4", f"Sumber aktif: {len(config.active_sources)}"),
+        ("5", f"Cache pemeriksaan: {config.cache_ttl_seconds} detik (0 nonaktif)"),
         ("0", "Kembali ke menu utama"),
     ])
 
@@ -96,9 +97,12 @@ def show_source_summary(console: Console, results: Sequence[SourceResult]) -> No
     table = Table(title="Hasil per sumber (sebelum deduplikasi global)")
     table.add_column("Sumber", overflow="fold")
     table.add_column("Record", justify="right")
+    table.add_column("Unik", justify="right")
+    table.add_column("Duplikat", justify="right")
     table.add_column("Status")
     for result in results:
         table.add_row(Text(result.name), str(len(result.proxies)),
+                      str(result.unique_count), str(result.duplicate_count),
                       Text("✗ Gagal", style="red") if result.error else Text("✓ Selesai", style="green"))
     console.print(table)
     for result in results:

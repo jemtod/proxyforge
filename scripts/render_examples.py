@@ -52,8 +52,9 @@ def main():
     save("menu", menu)
 
     def scrape(console):
-        results = [SourceResult("Contoh sumber A", proxies[:2]),
-                   SourceResult("Contoh sumber B", proxies[2:])]
+        results = [SourceResult("Contoh sumber A", proxies[:2], unique_count=2),
+                   SourceResult("Contoh sumber B", [*proxies[2:], proxies[0]],
+                                unique_count=2, duplicate_count=1)]
         async def run():
             with OperationProgress(console, 2, checking=False) as progress:
                 for index, result in enumerate(results):

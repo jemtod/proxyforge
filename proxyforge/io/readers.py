@@ -1,6 +1,7 @@
 """Pembacaan proxy per baris dengan laporan baris yang tidak valid."""
 
 import re
+import json
 from dataclasses import dataclass, field, replace
 from math import isfinite
 from pathlib import Path
@@ -10,6 +11,7 @@ from proxyforge.core.models import Protocol, Proxy
 SECTION = re.compile(r"^={5}\s*(.*?)\s*={5}$")
 ENDPOINT = re.compile(r"^(?:\[([^\[\]]+)\]|([^:\s]+)):([0-9]+)$")
 TIMING_PREFIX = "# response_time_ms:"
+SOURCE_IDS_PREFIX = "# source_ids:"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +52,7 @@ def parse_proxy_text(text: str, *, source: str = "file") -> ReadResult:
     protocol = None
     invalid_section = False
     response_time = None
+    source_ids = None
     seen = set()
     for number, raw in enumerate(text.removeprefix("\ufeff").splitlines(), 1):
         line = raw.strip()
@@ -57,6 +60,7 @@ def parse_proxy_text(text: str, *, source: str = "file") -> ReadResult:
             continue
         if line.startswith("="):
             response_time = None
+            source_ids = None
             section = SECTION.fullmatch(line)
             label = section[1].strip().lower() if section else ""
             protocol = None
@@ -79,15 +83,30 @@ def parse_proxy_text(text: str, *, source: str = "file") -> ReadResult:
             except ValueError:
                 result.issues.append(ReadIssue(number, raw, "Metadata waktu respons tidak valid."))
             continue
+        if line.startswith(SOURCE_IDS_PREFIX):
+            source_ids = None
+            try:
+                values = json.loads(line[len(SOURCE_IDS_PREFIX):].strip())
+                if (not isinstance(values, list)
+                        or any(not isinstance(value, str) or not value for value in values)):
+                    raise ValueError
+                source_ids = tuple(dict.fromkeys(values))
+            except (json.JSONDecodeError, ValueError):
+                result.issues.append(ReadIssue(number, raw, "Metadata ID sumber tidak valid."))
+            continue
         if line.startswith("#"):
             response_time = None
+            source_ids = None
             continue
         timing, response_time = response_time, None
+        ids, source_ids = source_ids, None
         try:
             if invalid_section and "://" not in line:
                 raise ValueError("Baris berada di bawah header yang tidak dikenal.")
-            proxy = parse_proxy_line(line, protocol=protocol, source=source)
-            proxy = replace(proxy, response_time_ms=timing)
+            proxy = parse_proxy_line(
+                line, protocol=protocol, source=ids[0] if ids else source,
+            )
+            proxy = replace(proxy, response_time_ms=timing, source_ids=ids or ())
         except ValueError as exc:
             result.issues.append(ReadIssue(number, raw, str(exc)))
             continue

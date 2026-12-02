@@ -32,7 +32,7 @@ def terminal(tmp_path, monkeypatch):
 
 def mocked_checker(monkeypatch, *, record=None):
     real_checker = cli.LiveChecker
-    def build(config):
+    def build(config, **kwargs):
         if record is not None:
             record.append(config)
         def client(proxy):
@@ -71,6 +71,10 @@ def test_sources_ignores_broken_configuration(terminal):
     ["check", "input.txt", "--all-results"], ["scrape", "--sources", "missing"],
     ["scrape", "--sources", "source_a,"], ["scrape", "--sources", "source_a,source_a"],
     ["check", "input.txt", "--test-url", "ftp://example.com"],
+    ["check", "input.txt", "--cache-ttl", "-1"],
+    ["check", "input.txt", "--min-response-ms", "20", "--max-response-ms", "10"],
+    ["check", "input.txt", "--descending"],
+    ["check", "input.txt", "--status", "dead"],
 ])
 def test_invalid_arguments_exit_two_without_writing(terminal, args):
     console, _ = terminal
@@ -174,6 +178,36 @@ def test_check_formats_and_ip_validation_end_to_end(terminal, monkeypatch, forma
         assert body == "http://192.0.2.1:80\n"
 
 
+def test_cli_filters_and_sorts_exported_results(terminal, monkeypatch):
+    console, output = terminal
+    Path("input.txt").write_text(
+        "http://192.0.2.1:80\nhttp://192.0.2.2:80\nhttp://192.0.2.3:80\n"
+    )
+    calls = []
+    real_checker = cli.LiveChecker
+
+    def build(config, **kwargs):
+        def client(proxy):
+            def respond(request):
+                calls.append(proxy.ip)
+                if proxy.ip.endswith(".1"):
+                    return httpx.Response(200)
+                return httpx.Response(502)
+            return httpx.AsyncClient(transport=httpx.MockTransport(respond))
+        return real_checker(config, client_factory=client, **kwargs)
+
+    monkeypatch.setattr(cli, "LiveChecker", build)
+    assert cli.run([
+        "check", "input.txt", "--all-results", "--status", "dead",
+        "--sort-by", "ip", "--format", "json",
+    ], console) == 0
+    records = json.loads(Path("live.json").read_text())
+    assert [record["ip"] for record in records] == ["192.0.2.2", "192.0.2.3"]
+    assert all(record["status"] == "dead" for record in records)
+    assert len(calls) == 3
+    assert "3 checked; 2 dead; 2 match filters" in output.getvalue()
+
+
 def test_all_results_includes_failures(terminal, monkeypatch):
     console, _ = terminal
     Path("input.txt").write_text("http://192.0.2.1:80\nhttp://192.0.2.2:80\n")
@@ -190,7 +224,7 @@ def test_forced_protocol_overrides_and_dedupes_candidates(terminal, monkeypatch)
     Path("input.txt").write_text("http://192.0.2.1:80\nsocks5://192.0.2.1:80\n")
     seen = []
     real_checker = cli.LiveChecker
-    def checker(config):
+    def checker(config, **kwargs):
         def client(proxy):
             seen.append(proxy.protocol)
             return httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200)))
@@ -215,7 +249,7 @@ def test_cancellation_does_not_export_partial_results(terminal, monkeypatch):
     Path("input.txt").write_text("http://192.0.2.1:80\n")
     Path("live.json").write_text("previous")
     class CancelledChecker:
-        def __init__(self, config):
+        def __init__(self, config, **kwargs):
             pass
         async def check_many(self, *args, **kwargs):
             raise KeyboardInterrupt

@@ -4,12 +4,15 @@ import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
+import sqlite3
 from time import perf_counter
 
 import httpx
 from httpx_socks import AsyncProxyTransport
 
 from proxyforge.config import Config
+from proxyforge.checker.cache import CheckCache
 from proxyforge.checker.validation import read_exit_ip
 from proxyforge.core.concurrency import run_pool
 from proxyforge.core.models import Protocol, Proxy, Status
@@ -29,9 +32,14 @@ def create_proxy_client(proxy: Proxy) -> httpx.AsyncClient:
 
 
 class LiveChecker:
-    def __init__(self, config: Config, *, client_factory: ClientFactory = create_proxy_client):
+    def __init__(
+        self, config: Config, *, client_factory: ClientFactory = create_proxy_client,
+        cache_path: str | Path | None = None,
+    ):
         self.config = config
         self.client_factory = client_factory
+        self.cache_path = cache_path
+        self.cache_hits = 0
 
     async def check(self, proxy: Proxy) -> Proxy:
         """Catat protokol pertama yang lolos mode validasi URL test.
@@ -73,7 +81,43 @@ class LiveChecker:
         on_start: Callable[[int, Proxy], Awaitable[None]] | None = None,
         on_result: Callable[[int, Proxy], Awaitable[None]] | None = None,
     ) -> list[Proxy]:
-        return await run_pool(
-            proxies, self.check, workers=self.config.concurrency,
-            on_start=on_start, on_result=on_result,
-        )
+        self.cache_hits = 0
+        if self.cache_path is None or self.config.cache_ttl_seconds == 0:
+            return await run_pool(
+                proxies, self.check, workers=self.config.concurrency,
+                on_start=on_start, on_result=on_result,
+            )
+        try:
+            cache = CheckCache(self.cache_path, ttl_seconds=self.config.cache_ttl_seconds)
+        except (OSError, sqlite3.Error):
+            cache = None
+        if cache is None:
+            return await run_pool(
+                proxies, self.check, workers=self.config.concurrency,
+                on_start=on_start, on_result=on_result,
+            )
+
+        async def check_cached(proxy: Proxy) -> Proxy:
+            try:
+                result = cache.get(proxy, test_url=self.config.test_url,
+                                   validation_mode=self.config.validation_mode)
+            except (OSError, sqlite3.Error):
+                result = None
+            if result is not None:
+                self.cache_hits += 1
+                return result
+            result = await self.check(proxy)
+            try:
+                cache.put(proxy, result, test_url=self.config.test_url,
+                          validation_mode=self.config.validation_mode)
+            except (OSError, sqlite3.Error):
+                pass
+            return result
+
+        try:
+            return await run_pool(
+                proxies, check_cached, workers=self.config.concurrency,
+                on_start=on_start, on_result=on_result,
+            )
+        finally:
+            cache.close()

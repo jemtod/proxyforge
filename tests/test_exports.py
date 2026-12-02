@@ -27,7 +27,7 @@ def sample_proxy(**changes):
 
 
 def test_json_schema_and_values(tmp_path):
-    proxy = sample_proxy()
+    proxy = sample_proxy(source_ids=("source_a", "proxmint"))
     path = tmp_path / "proxies.json"
     assert export_proxies([proxy], path, format="json") == 1
     records = json.loads(path.read_text(encoding="utf-8"))
@@ -39,12 +39,13 @@ def test_json_schema_and_values(tmp_path):
         "source": proxy.source, "status": "live", "response_time_ms": 12.5,
         "exit_ip": getattr(proxy, "exit_ip", None),
         "checked_at": getattr(proxy, "checked_at", None),
+        "source_ids": ["source_a", "proxmint"], "source_count": 2,
     }
     assert "naïve" in path.read_text(encoding="utf-8")
 
 
 def test_csv_schema_values_and_escaping(tmp_path):
-    proxy = sample_proxy()
+    proxy = sample_proxy(source_ids=("source_a", "proxmint"))
     path = tmp_path / "proxies.csv"
     assert export_proxies([proxy], path, format="csv") == 1
     with path.open(encoding="utf-8", newline="") as handle:
@@ -57,6 +58,7 @@ def test_csv_schema_values_and_escaping(tmp_path):
         "source": proxy.source, "status": "live", "response_time_ms": "12.5",
         "exit_ip": getattr(proxy, "exit_ip", None) or "",
         "checked_at": getattr(proxy, "checked_at", None) or "",
+        "source_ids": "source_a;proxmint", "source_count": "2",
     }
 
 
@@ -107,6 +109,25 @@ def test_first_endpoint_wins_across_protocols(tmp_path, format):
     else:
         assert "===== HTTP =====" in text
         assert "HTTPS" not in text
+
+
+@pytest.mark.parametrize("format", ["json", "csv"])
+def test_export_merges_source_attribution_for_duplicate_endpoints(tmp_path, format):
+    first = sample_proxy(source="source_a", source_ids=("source_a",))
+    duplicate = replace(first, source="proxmint", protocol=Protocol.SOCKS5,
+                        source_ids=("proxmint",))
+    path = tmp_path / f"results.{format}"
+    assert export_proxies([first, duplicate], path, format=format) == 1
+    if format == "json":
+        [row] = json.loads(path.read_text())
+        assert row["source"] == "source_a"
+        assert row["source_ids"] == ["source_a", "proxmint"]
+        assert row["source_count"] == 2
+    else:
+        [row] = list(csv.DictReader(StringIO(path.read_text())))
+        assert row["source"] == "source_a"
+        assert row["source_ids"] == "source_a;proxmint"
+        assert row["source_count"] == "2"
 
 
 @pytest.mark.parametrize("format", EXPORT_FORMATS)

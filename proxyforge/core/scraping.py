@@ -13,6 +13,8 @@ class SourceResult:
     name: str
     proxies: list[Proxy] = field(default_factory=list)
     error: str | None = None
+    unique_count: int = 0
+    duplicate_count: int = 0
 
 
 async def scrape_sources(
@@ -26,5 +28,16 @@ async def scrape_sources(
         except ScraperError as exc:
             return SourceResult(scraper.name, error=str(exc))
 
-    return await run_pool(scrapers, fetch, workers=workers,
-                          on_start=on_start, on_result=on_result)
+    results = await run_pool(scrapers, fetch, workers=workers,
+                             on_start=on_start, on_result=on_result)
+    seen = set()
+    for result in results:
+        if result.error is not None:
+            continue
+        for proxy in result.proxies:
+            if proxy.dedupe_key in seen:
+                result.duplicate_count += 1
+            else:
+                seen.add(proxy.dedupe_key)
+                result.unique_count += 1
+    return results

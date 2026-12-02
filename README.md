@@ -96,6 +96,10 @@ python main.py check proxy.txt --validation ip --format json --output live.json
 # Export every checked candidate, including DEAD results:
 python main.py check proxy.txt --format csv --all-results --output results.csv
 
+# Filter and sort checked results before export:
+python main.py check proxy.txt --all-results --protocol-filter socks5 --status live \
+  --min-response-ms 100 --sort-by response-time --output selected.csv --format csv
+
 # Use a separate configuration for this invocation:
 python main.py --config config-ci.json check proxy.txt --output live.txt
 ```
@@ -104,7 +108,8 @@ python main.py --config config-ci.json check proxy.txt --output live.txt
 Source IDs passed to `--sources` form a comma-separated list; otherwise, the
 configured active sources are used. `check INPUT` accepts `--protocol`,
 `--workers`, `--timeout`, `--test-url`, `--validation`, `--format`, `--output`,
-and `--all-results`. Use `scrape --help` or `check --help` for command details.
+`--all-results`, `--cache-ttl`, protocol/status filters, response-time limits,
+and sorting. Use `scrape --help` or `check --help` for command details.
 
 The default `--protocol auto` keeps an input's explicit protocol or section
 header and detects the protocol only for unknown entries. Selecting `http`,
@@ -126,6 +131,11 @@ independently of the filename extension. Input and output paths must resolve to
 different files, protecting the input list from being overwritten.
 Checks export live endpoints by default. `--all-results` is available only for
 JSON and CSV so that failure status and unknown protocols can be represented.
+Check filters run after network checks and before export. `--status dead`
+requires `--all-results`; response-time limits omit results without a measured
+time. Sort choices are `response-time`, `protocol`, `ip`, and `status`, with
+`--descending` reversing known values while missing latency/protocol values stay
+last.
 An explicitly selected configuration file must exist. `sources` lists registered
 IDs without loading configuration, so it also works when the configuration file
 is missing or malformed.
@@ -146,7 +156,7 @@ Headless exit codes:
 | 1 | Scrape all active sources, deduplicate endpoints, and save `proxy.txt`. |
 | 2 | Open the native file dialog immediately, read the selected file, check proxies, and save live results to `live.txt`. |
 | 3 | Read the latest `live.txt` statistics: counts by protocol, available fastest/average response times, and the file timestamp. |
-| 4 | Change the timeout, concurrent workers, test URL, and active sources. Valid changes are saved immediately to `config.json`. |
+| 4 | Change timeout, concurrent workers, test URL, active sources, and checker cache TTL. Valid changes are saved immediately to `config.json`. |
 | 5 | Exit with a closing panel. |
 
 Navigate with numbers and Enter. Select 0 to return from a settings submenu.
@@ -160,7 +170,8 @@ opening the dialog.
 ![Example scraping results](docs/screenshots/scrape.svg)
 
 Sources are fetched concurrently within the worker limit. The source table
-shows record counts before global deduplication. Final results use unique
+shows each feed's record count, incremental unique endpoints, and duplicates
+against feeds earlier in configured order. Final results use unique
 `ip:port` endpoints: the first candidate in active-source order wins, even when
 protocols differ. Records for an endpoint with multiple protocols may appear in
 source counts, but only one endpoint is saved. Scraped results always have
@@ -269,6 +280,7 @@ error message and exit code 1 without overwriting the file. Example configuratio
   "concurrency": 50,
   "test_url": "https://httpbin.org/ip",
   "validation_mode": "status",
+  "cache_ttl_seconds": 300,
   "active_sources": [
     "source_a", "source_b", "thespeedx", "monosans", "proxifly", "vakhov",
     "maximilianfeix", "proxyscrape", "proxmint", "fusionproxies"
@@ -283,6 +295,12 @@ keep their source selections**: enable new sources through menu 4 → 4.
 An empty source list disables every source. `validation_mode` accepts `status`
 or `ip`; configurations without this field use `status`. It can be set in the
 configuration file or overridden for a headless run with `--validation`.
+`cache_ttl_seconds` accepts 0 through 86400; 0 disables checker caching.
+The default lifetime for successful checks is 300 seconds. Failed checks are
+cached for at most 30 seconds. Cache keys include endpoint, requested protocol,
+test URL, and validation mode. SQLite data is stored in `.proxyforge-cache.sqlite3`
+in the current working directory and ignored by Git. Menu settings item 5 changes
+the TTL.
 
 ## Public sources
 
@@ -304,6 +322,8 @@ Counts, available protocols, formats, and source access can change at any time.
 Sources may overlap. Additional sources do not guarantee new endpoints or more
 live proxies. Text scrapers reject nonempty responses without any valid proxies
 so that an HTTP 200 error page is not treated as a successful empty result.
+Source bodies are limited to 5 MiB after decompression; an oversized response
+fails that source while other successful sources can still be exported.
 
 ## File formats
 
@@ -346,11 +366,11 @@ Example `live.txt` with synthetic timings:
 192.0.2.3:1080
 ```
 
-Timing metadata is written as a comment above each address so that proxy lines
-remain in `ip:port` format. The reader restores timings, but all input proxies
-remain UNCHECKED. Invalid metadata is reported without discarding the next valid
-proxy. A timing comment applies to the following address; a header, ordinary
-comment, or invalid line breaks that association.
+Timing and source-attribution metadata are written as comments above each
+address so proxy lines remain in `ip:port` format. The reader restores these
+values, but all input proxies remain UNCHECKED. Invalid metadata is reported
+without discarding the next valid proxy; metadata comments apply to the next
+address.
 
 `read_proxy_file(path)` returns `ReadResult(proxies, issues, duplicate_count)`.
 Input deduplication uses the address/port/protocol combination, allowing explicit
@@ -377,9 +397,11 @@ Headless commands support these output formats:
 | `csv` | A header row followed by the same fields as the JSON format. |
 
 JSON and CSV fields are `ip`, `port`, `protocol`, `source`, `status`,
-`response_time_ms`, `exit_ip`, and `checked_at`. Optional values use JSON `null`
-or an empty CSV field. Scraped entries are UNCHECKED and do not have a check
-timestamp. Checked entries have a UTC `checked_at`; `exit_ip` is available only
+`response_time_ms`, `exit_ip`, `checked_at`, `source_ids`, and `source_count`.
+`source_ids` lists every feed that provided the endpoint; CSV joins those IDs with
+semicolons. `source` remains the first contributing feed for compatibility.
+Optional values use JSON `null` or an empty CSV field. Scraped entries are
+UNCHECKED and do not have a check timestamp. Checked entries have a UTC `checked_at`; `exit_ip` is available only
 after successful IP validation. Serialized status values are lowercase:
 `unchecked`, `live`, and `dead`.
 
@@ -395,7 +417,9 @@ Example JSON record using a documentation address and synthetic measurements:
     "status": "live",
     "response_time_ms": 125.5,
     "exit_ip": "198.51.100.5",
-    "checked_at": "2026-12-02T10:00:00+00:00"
+    "checked_at": "2026-12-02T10:00:00+00:00",
+    "source_ids": ["source_a", "proxmint"],
+    "source_count": 2
   }
 ]
 ```
@@ -419,8 +443,8 @@ Tests use `httpx.MockTransport`, temporary files, a mock clock, and mocked Tkint
 They do not use public proxies. A real Tk root is tested only when Tkinter and
 a display are available; otherwise, the test is skipped with an explanation.
 `pytest-asyncio` is not required because async tests use `asyncio.run()`.
-Headless CLI, export, and response-validation tests also run without public
-proxy requests or GUI access.
+Headless CLI, export, response-validation, filtering, caching, and source-size
+tests also run without public proxy requests or GUI access.
 
 The [CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests, or a
 manual trigger, with a Python 3.11 and 3.12 matrix. It installs requirements,

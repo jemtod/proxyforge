@@ -83,6 +83,13 @@ def test_all_settings_persist_and_apply_to_next_action(terminal, monkeypatch):
     assert seen == [saved]
 
 
+def test_cache_ttl_setting_is_persisted(terminal):
+    console, output, inputs = terminal
+    inputs("5", "90", "0")
+    assert app.settings_action(Config(), console) == Config(cache_ttl_seconds=90)
+    assert Config.load().cache_ttl_seconds == 90
+
+
 @pytest.mark.parametrize("choice,value", [("1", "nan"), ("1", "abc"),
                                          ("2", "0"), ("2", "3.5"), ("3", "ftp://host")])
 def test_invalid_setting_keeps_previous_value(terminal, choice, value):
@@ -160,7 +167,7 @@ def test_empty_file_preserves_live_output(terminal):
 def test_menu_checker_mock_full_flow(terminal, monkeypatch, all_dead):
     console, output, inputs = terminal
     Path("input.txt").write_text("http://192.0.2.1:80\nsocks5://192.0.2.2:1080\nhttp://192.0.2.1:80\n")
-    def factory(config):
+    def factory(config, **kwargs):
         def client(proxy):
             return httpx.AsyncClient(transport=httpx.MockTransport(
                 lambda r: httpx.Response(200 if proxy.port == 80 and not all_dead else 502)))

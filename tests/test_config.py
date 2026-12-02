@@ -27,6 +27,8 @@ def test_save_load_round_trip(tmp_path):
     {"test_url": "https://user:secret@host"}, {"test_url": "https://host/a b"},
     {"active_sources": "source_a"}, {"active_sources": ["source_a", "source_a"]},
     {"active_sources": [""]}, {"active_sources": [2]},
+    {"cache_ttl_seconds": -1}, {"cache_ttl_seconds": 86401},
+    {"cache_ttl_seconds": True}, {"cache_ttl_seconds": 1.5},
 ])
 def test_invalid_settings(changes):
     with pytest.raises(ValueError):

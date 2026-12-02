@@ -2,16 +2,15 @@
 Mengambil sumber publik | Ctrl+C: batalkan
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 2/2 0:00:00
 ✓ Contoh sumber A: 2 record
-✓ Contoh sumber B: 2 record
- Hasil per sumber (sebelum deduplikasi  
-                global)                 
-┏━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━┓
-┃ Sumber          ┃ Record ┃ Status    ┃
-┡━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━┩
-│ Contoh sumber A │      2 │ ✓ Selesai │
-│ Contoh sumber B │      2 │ ✓ Selesai │
-└─────────────────┴────────┴───────────┘
-        Proxy unik per protokol         
+✓ Contoh sumber B: 3 record
+      Hasil per sumber (sebelum deduplikasi global)
+┏━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━┓
+┃ Sumber          ┃ Record ┃ Unik ┃ Duplikat ┃ Status    ┃
+┡━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━┩
+│ Contoh sumber A │      2 │    2 │        0 │ ✓ Selesai │
+│ Contoh sumber B │      3 │    2 │        1 │ ✓ Selesai │
+└─────────────────┴────────┴──────┴──────────┴───────────┘
+        Proxy unik per protokol
 ┏━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
 ┃ Protokol ┃ Jumlah ┃ Min ms ┃ Rata ms ┃
 ┡━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩

@@ -67,7 +67,7 @@ async def check_file(config: Config, console: Console, path: Path) -> None:
         message(console, "File tidak berisi proxy valid. live.txt sebelumnya dipertahankan.", kind="warning")
         return
     message(console, f"Memeriksa {len(loaded.proxies)} kandidat dari {path.name}.")
-    checker = LiveChecker(config)
+    checker = LiveChecker(config, cache_path=Path(".proxyforge-cache.sqlite3"))
     with OperationProgress(console, len(loaded.proxies), checking=True) as progress:
         results = await checker.check_many(
             loaded.proxies, on_start=progress.proxy_started, on_result=progress.proxy_finished,
@@ -76,6 +76,9 @@ async def check_file(config: Config, console: Console, path: Path) -> None:
     saved = write_live_file(live)
     message(console, f"{len(live)} live dari {len(results)} total; {len(results) - len(live)} dead.",
             kind="ok" if live else "warning")
+    cache_hits = getattr(checker, "cache_hits", 0)
+    if cache_hits:
+        message(console, f"{cache_hits} hasil pemeriksaan dipakai dari cache.")
     show_protocol_summary(console, unique_endpoints(live), title="Hasil live per protokol")
     message(console, f"{saved} endpoint live unik disimpan ke live.txt.", kind="ok")
 
@@ -135,7 +138,7 @@ def edit_sources(config: Config, console: Console) -> Config:
 def settings_action(config: Config, console: Console) -> Config:
     while True:
         show_settings(console, config)
-        choice = ask_choice(console, "Pilih pengaturan", ["0", "1", "2", "3", "4"])
+        choice = ask_choice(console, "Pilih pengaturan", ["0", "1", "2", "3", "4", "5"])
         if choice == "0":
             return config
         if choice == "4":
@@ -150,9 +153,13 @@ def settings_action(config: Config, console: Console) -> Config:
                 value = Prompt.ask("Jumlah worker (1-1000)",
                                    default=str(config.concurrency), console=console)
                 candidate = replace(config, concurrency=int(value))
-            else:
+            elif choice == "3":
                 value = Prompt.ask("URL test HTTP/HTTPS", default=config.test_url, console=console)
                 candidate = replace(config, test_url=value.strip())
+            else:
+                value = Prompt.ask("Cache TTL detik (0-86400; 0 menonaktifkan)",
+                                   default=str(config.cache_ttl_seconds), console=console)
+                candidate = replace(config, cache_ttl_seconds=int(value))
             candidate.save()
         except (ValueError, OSError) as exc:
             message(console, f"Pengaturan tidak diubah: {exc}", kind="error")
