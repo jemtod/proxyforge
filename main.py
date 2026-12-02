@@ -1,9 +1,11 @@
 """Entry point CLI: python main.py."""
 
 import asyncio
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+import sys
 
 import httpx
 from rich.console import Console
@@ -159,7 +161,11 @@ def settings_action(config: Config, console: Console) -> Config:
             message(console, "Pengaturan disimpan ke config.json.", kind="ok")
 
 
-def main(console: Console | None = None) -> int:
+def main(console: Console | None = None, argv: Sequence[str] | None = None) -> int:
+    arguments = list(argv) if argv is not None else ([] if console is not None else sys.argv[1:])
+    if arguments:
+        from proxyforge.cli import run
+        return run(arguments, console)
     console = console if console is not None else Console()
     show_banner(console)
     try:

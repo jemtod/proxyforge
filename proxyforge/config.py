@@ -15,6 +15,7 @@ class Config:
     concurrency: int = 50
     test_url: str = "https://httpbin.org/ip"
     active_sources: list[str] = field(default_factory=lambda: list(DEFAULT_SOURCES))
+    validation_mode: str = "status"
 
     def __post_init__(self) -> None:
         if (isinstance(self.timeout, bool)
@@ -39,6 +40,8 @@ class Config:
                        for item in self.active_sources)
                 or len(set(self.active_sources)) != len(self.active_sources)):
             raise ValueError("Sumber aktif harus berupa daftar nama unik.")
+        if not isinstance(self.validation_mode, str) or self.validation_mode not in {"status", "ip"}:
+            raise ValueError("Mode validasi harus status atau ip.")
 
     @classmethod
     def load(cls, path: str | Path = "config.json") -> "Config":

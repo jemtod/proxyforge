@@ -2,7 +2,7 @@
 
 A Python CLI for collecting free public proxies and checking which ones respond.
 Supports HTTP, HTTPS, SOCKS4, and SOCKS5, with numbered menus, a file picker,
-concurrent progress reporting, and output grouped by protocol.
+headless commands, concurrent checks, and TXT, URL, JSON, or CSV output.
 Run it directly with `python main.py`; no packaging step is required.
 
 ![proxyforge main menu](docs/screenshots/menu.svg)
@@ -10,7 +10,7 @@ Run it directly with `python main.py`; no packaging step is required.
 The documentation images are recordings of Rich components rendered with
 **synthetic data**, not claims about public proxy counts, speed, or availability.
 Text versions are available in the [terminal examples folder](docs/screenshots/).
-The application interface and recorded examples currently use Indonesian.
+The interactive interface and recorded examples currently use Indonesian.
 
 ## Installation
 
@@ -38,7 +38,8 @@ python main.py
 If `python` is unavailable, use `python3` before activating the virtual
 environment. On Debian/Ubuntu, Tkinter is usually provided by
 `sudo apt install python3-tk`. On macOS/Windows, use a Python distribution that
-includes Tcl/Tk. Other menus remain available if Tkinter is missing.
+includes Tcl/Tk. Headless commands and the other menus remain available if
+Tkinter is missing.
 
 HTTPX uses the `httpx[socks]` extra for SOCKS5. SOCKS4 support uses the
 `httpx-socks[asyncio]` transport. Both are included in `requirements.txt`:
@@ -64,6 +65,79 @@ proxyforge
 Cross-platform alternative: `python -m proxyforge`. The launcher does not install
 a global package. Output files and `config.json` use the **current working
 directory**, so run commands from the project folder for consistent file locations.
+
+## Headless commands
+
+Running `python main.py` without a subcommand still opens the interactive menu.
+Use the commands below on a VPS, over SSH, or in a scheduled job without opening
+a file dialog. The same arguments work with `proxyforge` or
+`python -m proxyforge`.
+
+```bash
+# Show command help and the installed version:
+python main.py --help
+python main.py --version
+
+# List registered sources and their configuration IDs:
+python main.py sources
+
+# Scrape sources enabled in the current configuration:
+python main.py scrape --output proxy.txt
+
+# Select sources and export protocol://ip:port lines:
+python main.py scrape --sources source_a,proxifly --format urls --output proxies.urls
+
+# Check an input file without using Tkinter:
+python main.py check proxy.txt --workers 50 --timeout 8
+
+# Validate the test response and export live results with metadata:
+python main.py check proxy.txt --validation ip --format json --output live.json
+
+# Export every checked candidate, including DEAD results:
+python main.py check proxy.txt --format csv --all-results --output results.csv
+
+# Use a separate configuration for this invocation:
+python main.py --config config-ci.json check proxy.txt --output live.txt
+```
+
+`scrape` accepts `--sources`, `--workers`, `--timeout`, `--format`, and `--output`.
+Source IDs passed to `--sources` form a comma-separated list; otherwise, the
+configured active sources are used. `check INPUT` accepts `--protocol`,
+`--workers`, `--timeout`, `--test-url`, `--validation`, `--format`, `--output`,
+and `--all-results`. Use `scrape --help` or `check --help` for command details.
+
+The default `--protocol auto` keeps an input's explicit protocol or section
+header and detects the protocol only for unknown entries. Selecting `http`,
+`https`, `socks4`, or `socks5` overrides the protocol on **every input candidate**;
+it forces a connection method rather than filtering the list.
+
+CLI options apply to the current run and do not save changes to `config.json`.
+Use `--config PATH` before or after the subcommand to load another configuration.
+Without an explicit `--output`, the filename follows the selected format:
+
+| Format | Scrape output | Check output |
+| --- | --- | --- |
+| `txt` or `urls` | `proxy.txt` | `live.txt` |
+| `json` | `proxy.json` | `live.json` |
+| `csv` | `proxy.csv` | `live.csv` |
+
+An explicit `--output` can use any filename; `--format` determines its contents
+independently of the filename extension. Input and output paths must resolve to
+different files, protecting the input list from being overwritten.
+Checks export live endpoints by default. `--all-results` is available only for
+JSON and CSV so that failure status and unknown protocols can be represented.
+An explicitly selected configuration file must exist. `sources` lists registered
+IDs without loading configuration, so it also works when the configuration file
+is missing or malformed.
+
+Headless exit codes:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | The operation completed, including a completed check with zero live proxies. |
+| 1 | An operational error, an explicitly selected configuration file that is missing, input without valid proxies, or no usable sources. |
+| 2 | Invalid arguments, malformed configuration or invalid values, or input/output paths that resolve to the same file. |
+| 130 | The operation was canceled. |
 
 ## Menus
 
@@ -105,14 +179,17 @@ bypass source access restrictions.
 Select the scraped `proxy.txt` or your own UTF-8 file in the dialog. Canceling
 returns to the main menu without changing the previous output. The dialog
 requires a desktop session with an active display; in SSH/headless environments,
-the program displays an error explaining this limitation. There is no manual
-path-entry fallback.
+the program displays an error explaining this limitation. The interactive
+dialog has no manual path-entry fallback; use `python main.py check INPUT`
+for file-based checking without a desktop.
 
 Proxies without a known protocol are tried in this order:
 **HTTP → HTTPS → SOCKS5 → SOCKS4**. Proxies with an explicit protocol or a section
-header are tried only with that protocol. The first HTTP 2xx response is recorded
-as LIVE; redirects, 407 responses, other HTTP errors, and network failures count
-as failed attempts. If all attempts fail, the result is DEAD.
+header are tried only with that protocol. In the default `status` validation
+mode, the first HTTP 2xx response is recorded as LIVE. The opt-in `ip` mode also
+requires a valid IP response body. Redirects, 407 responses, other HTTP errors,
+and network failures count as failed attempts. If all attempts fail, the result
+is DEAD.
 
 HTTPS means TLS on the connection to the proxy server, distinct from HTTP CONNECT
 to an HTTPS destination. The `Https: Yes` column in the older Free Proxy List
@@ -121,11 +198,12 @@ protocol supplied by the source takes precedence.
 
 The timeout covers the entire **individual protocol attempt**. An input with no
 known protocol can take roughly four times the timeout plus cleanup overhead.
-Response time uses a monotonic clock, starting at client creation and ending
-when response headers arrive. The body is not downloaded, so this value does
-not measure transfer speed or prove response integrity. TLS verification stays
-enabled; the checker does not use environment proxies or fall back to a direct
-connection.
+Response time uses a monotonic clock, starting at client creation. In `status`
+mode, it ends when response headers arrive and the body is not downloaded.
+In `ip` mode, it also includes reading and validating the response body within
+the same attempt timeout. These values do not measure transfer speed or prove
+response integrity. TLS verification stays enabled; the checker does not use
+environment proxies or fall back to a direct connection.
 
 Progress shows a spinner, percentage, estimated time remaining, active candidate
 count, and up to five recent results plus three active candidates. Protocol
@@ -138,6 +216,30 @@ Empty input or a file with no valid proxies preserves the previous `live.txt`.
 If checking finishes with every proxy dead, `live.txt` is intentionally replaced
 with an empty result. Invalid lines and duplicates are reported; other valid
 proxies are still checked.
+
+### Response validation and exit IP
+
+The default `validation_mode` is `status` to preserve compatibility with
+existing test URLs. It accepts a 2xx status without checking the body and leaves
+`exit_ip` unset. Enable IP validation for a test endpoint that returns its
+observed client address:
+
+```bash
+python main.py check proxy.txt --validation ip --test-url https://httpbin.org/ip --format json --output live.json
+```
+
+IP validation accepts a JSON object with an `origin` or `ip` field, or a plain
+text IP address. A comma-separated `origin` must contain valid IP addresses;
+the first is recorded as `exit_ip`. Empty, malformed, or oversized responses
+are rejected. The decoded body is limited to 64 KiB, and body reads remain
+inside the per-attempt timeout. A 2xx HTML error page does not pass IP validation.
+
+`exit_ip` records the address reported by the selected endpoint. It is not an
+anonymity rating, an independent identity check, or proof that an untrusted
+endpoint's response is genuine. Both LIVE and DEAD checker results receive a
+UTC ISO 8601 `checked_at` timestamp. These fields are included in JSON and CSV
+exports; the grouped text format and interactive summary retain their existing
+layout.
 
 ### Menu 3: statistics
 
@@ -166,6 +268,7 @@ error message and exit code 1 without overwriting the file. Example configuratio
   "timeout": 10.0,
   "concurrency": 50,
   "test_url": "https://httpbin.org/ip",
+  "validation_mode": "status",
   "active_sources": ["source_a", "source_b", "thespeedx", "monosans", "proxifly", "vakhov"]
 }
 ```
@@ -174,7 +277,9 @@ The timeout must be greater than 0 and at most 300 seconds; workers must be
 between 1 and 1000; the test URL must use HTTP/HTTPS without credentials or spaces.
 All six sources are active in new configurations. **Existing configurations
 keep their source selections**: enable new sources through menu 4 → 4.
-An empty source list disables every source.
+An empty source list disables every source. `validation_mode` accepts `status`
+or `ip`; configurations without this field use `status`. It can be set in the
+configuration file or overridden for a headless run with `--validation`.
 
 ## Public sources
 
@@ -253,6 +358,49 @@ atomically. Errors before replacement preserve the previous file. The destinatio
 directory must already exist. File and encoding errors propagate from the I/O
 layer and are displayed by the UI.
 
+### Structured and URL exports
+
+Headless commands support these output formats:
+
+| `--format` | Contents |
+| --- | --- |
+| `txt` | The existing protocol-grouped format, including timing comments for live results. This is the default. |
+| `urls` | One `protocol://ip:port` URL per line, with no section headers. Every exported proxy must have a known protocol. |
+| `json` | An array of objects with endpoint, source, status, timing, exit IP, and check timestamp fields. |
+| `csv` | A header row followed by the same fields as the JSON format. |
+
+JSON and CSV fields are `ip`, `port`, `protocol`, `source`, `status`,
+`response_time_ms`, `exit_ip`, and `checked_at`. Optional values use JSON `null`
+or an empty CSV field. Scraped entries are UNCHECKED and do not have a check
+timestamp. Checked entries have a UTC `checked_at`; `exit_ip` is available only
+after successful IP validation. Serialized status values are lowercase:
+`unchecked`, `live`, and `dead`.
+
+Example JSON record using a documentation address and synthetic measurements:
+
+```json
+[
+  {
+    "ip": "192.0.2.1",
+    "port": 8080,
+    "protocol": "http",
+    "source": "input.txt",
+    "status": "live",
+    "response_time_ms": 125.5,
+    "exit_ip": "198.51.100.5",
+    "checked_at": "2026-12-02T10:00:00+00:00"
+  }
+]
+```
+
+For Python callers, `export_proxies(proxies, path, format="json", live_only=False)`
+is available from `proxyforge.io.exports`. The same endpoint deduplication rule
+applies to every format. When requested, LIVE filtering happens before
+deduplication. Exports are serialized before atomic replacement, so an invalid
+format or an unknown protocol in a URL export does not overwrite an existing
+file. Empty JSON exports contain `[]`; empty CSV exports retain the header;
+empty URL exports contain no lines.
+
 ## Development and testing
 
 ```bash
@@ -264,6 +412,8 @@ Tests use `httpx.MockTransport`, temporary files, a mock clock, and mocked Tkint
 They do not use public proxies. A real Tk root is tested only when Tkinter and
 a display are available; otherwise, the test is skipped with an explanation.
 `pytest-asyncio` is not required because async tests use `asyncio.run()`.
+Headless CLI, export, and response-validation tests also run without public
+proxy requests or GUI access.
 
 The [CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests, or a
 manual trigger, with a Python 3.11 and 3.12 matrix. It installs requirements,
@@ -277,6 +427,7 @@ main.py
 bin/proxyforge
 proxyforge/
   config.py
+  cli.py
   checker/live_checker.py
   core/        # models, worker pool, deduplication, scraping orchestration
   io/          # file readers and writers
@@ -343,15 +494,21 @@ Users are responsible for how they use the tool and the proxies they select.
 
 Consider local connection limits and service load before increasing the worker
 count. Scraping retrieves snapshots, not a provider's entire database. The current
-implementation does not measure exit IPs or anonymity, support proxy
-authentication, or validate response bodies.
+implementation records an exit IP only when IP validation is requested and
+succeeds. It does not measure anonymity, support proxy authentication, or
+verify arbitrary response content beyond the supported IP response formats.
 
 ## Roadmap
 
+Headless commands, structured exports, and opt-in IP response validation are
+available now. Retries, resume, and watch mode are planned features.
+
 - Geonode pagination with page limits and delays between requests.
 - Check history with timestamps stored separately from file modification times.
-- File input through CLI arguments for headless use while keeping the default dialog.
-- Proxy authentication and optional exit IP verification.
+- Bounded retries with separate timeout, connection, TLS, and HTTP error reasons.
+- Session history and resume support backed by SQLite.
+- Protocol and latency filters, result sorting, and periodic watch mode.
+- Proxy authentication and further exit IP verification.
 - Cross-platform testing and package distribution guidance if needed.
 
 ## License

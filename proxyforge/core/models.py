@@ -1,6 +1,7 @@
 """Model proxy tanpa ketergantungan jaringan atau antarmuka."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
 from ipaddress import ip_address
 from math import isfinite
@@ -27,6 +28,8 @@ class Proxy:
     source: str = "file"
     status: Status = Status.UNCHECKED
     response_time_ms: float | None = None
+    exit_ip: str | None = None
+    checked_at: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ip", str(ip_address(self.ip)))
@@ -41,6 +44,17 @@ class Proxy:
                 raise ValueError("Waktu respons harus berupa angka.")
             if not isfinite(value) or value < 0:
                 raise ValueError("Waktu respons harus terbatas dan tidak negatif.")
+        if self.exit_ip is not None:
+            if not isinstance(self.exit_ip, str):
+                raise ValueError("Exit IP harus berupa teks alamat IP.")
+            object.__setattr__(self, "exit_ip", str(ip_address(self.exit_ip)))
+        if self.checked_at is not None:
+            if not isinstance(self.checked_at, str):
+                raise ValueError("Waktu pemeriksaan harus berupa teks ISO 8601.")
+            checked = datetime.fromisoformat(self.checked_at)
+            if checked.utcoffset() is None:
+                raise ValueError("Waktu pemeriksaan harus menyertakan zona waktu.")
+            object.__setattr__(self, "checked_at", checked.astimezone(UTC).isoformat())
 
     @property
     def endpoint(self) -> str:
